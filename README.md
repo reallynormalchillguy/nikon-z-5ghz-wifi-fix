@@ -70,7 +70,7 @@ The tool does not change its region. If you have looked into which value your ca
 2. If there is none, see [what is known about each model](docs/TECHNICAL.md#regions-of-each-model). Those values are deduced from Nikon's manuals, not tested.
 3. Check the camera, choose the value, and tell us how it went. That is how a camera becomes tested.
 
-This is the riskiest way to use the tool: nobody has checked that the value is right for your camera.
+This is the riskiest way to use the tool: nobody has checked that the value is right for your camera. Values from 29 on have only been seen in the Z8.
 
 ## Before you use it
 

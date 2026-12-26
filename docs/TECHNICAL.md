@@ -31,7 +31,9 @@
 | 23-24 | XT/0x59 | 1-11 | 36-64, 149-161 |
 | 25 | XT/0x57 | 1-13 | 36-64, 149-165 |
 
-In each group of three, the maximum width is 20, 40 and 80 MHz. For 23-24 it is 20 and 40; for 25 it is 80.
+In each group of three, the maximum width is 20, 40 and 80 MHz. For 23-24, 38-39 and 40-41 it is 20 and 40; for 25 it is 80.
+
+Index 4 is different in each firmware: in the Z5 it is XT/0x51, but in the Z8 it is XT/0x50 (20 MHz), the same as index 1, without 149-165. The tool lists only the channels they share.
 
 Only in the Z8 (all with 2.4 GHz channels 1-11, except 48-53, with 1-13):
 

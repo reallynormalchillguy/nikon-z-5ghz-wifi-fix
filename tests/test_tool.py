@@ -139,8 +139,15 @@ def test_every_region_has_a_name_and_different_channels():
             assert name in tool.EN and name in tool.ES
 
 
+def test_known_values():
+    assert list(tool.KNOWN_VALUES) == [*range(1, 11), *range(14, 26), *range(29, 54)]
+    assert all(len(ids) == len(widths) for ids, _, _, widths in tool._RULES)
+    assert [tool.KNOWN_VALUES[i][0] for i in (8, 9, 10, 24, 25, 39)] == [20, 40, 80, 40, 80, 40]
+    assert tool.rules_for(4) == tool.rules_for(1), "149-165 is not in the Z8 for this value"
+
+
 def test_a_narrower_variant_counts_as_the_same_region():
-    assert tool.region_of("ZR", 4) == tool.region_of("ZR", 6) == "europe"
+    assert tool.region_of("ZR", 5) == tool.region_of("ZR", 6) == "europe"
     assert tool.region_of("ZR", 7) is None and tool.region_of("Z6", 6) is None
 
 
@@ -407,7 +414,7 @@ def pick_value(app, value):
         pending += widget.winfo_children()
         if widget.winfo_class() == "Listbox":
             widget.selection_clear(0, "end")
-            widget.selection_set(tool.KNOWN_VALUES.index(value))
+            widget.selection_set(list(tool.KNOWN_VALUES).index(value))
             widget.event_generate("<<ListboxSelect>>")
             app.root.update()
             return

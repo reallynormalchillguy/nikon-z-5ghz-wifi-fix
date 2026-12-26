@@ -70,7 +70,7 @@ La herramienta no le cambia la región. Si has investigado qué valor necesita t
 2. Si no hay ninguno, mira [lo que se sabe de cada modelo](docs/TECHNICAL.md#regions-of-each-model) (en inglés). Esos valores están deducidos de los manuales de Nikon, no probados.
 3. Comprueba la cámara, elige el valor y cuéntanos cómo ha ido. Así es como una cámara pasa a estar probada.
 
-Es la forma más arriesgada de usar la herramienta: nadie ha comprobado que ese valor sea el correcto para tu cámara.
+Es la forma más arriesgada de usar la herramienta: nadie ha comprobado que ese valor sea el correcto para tu cámara. Los valores del 29 en adelante solo se han visto en la Z8.
 
 ## Antes de usarla
 

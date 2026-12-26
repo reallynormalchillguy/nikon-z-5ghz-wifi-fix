@@ -31,9 +31,8 @@ import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 
-__version__ = "0.6.0b1"
+__version__ = "0.6.1b1"
 PROJECT = "https://github.com/reallynormalchillguy/nikon-z-5ghz-wifi-fix"
-VALUES = f"{PROJECT}/blob/main/docs/TECHNICAL.md#regions-of-each-model"
 FOLDER = Path.home() / ".nikon-z-5ghz-wifi-fix"
 NZLANG = "1.1.3"  # exact on purpose: we use internal functions of this version
 MIN_BATTERY = 30
@@ -77,30 +76,37 @@ MODELS = {
 }
 _USB_NAMES = {"Z52": "Z5II", "Z62": "Z6II", "Z72": "Z7II", "Z63": "Z6III", "Z502": "Z50II"}
 
-# Wi-Fi index: (2.4 GHz channels, 5 GHz channels). Details in docs/TECHNICAL.md.
+# Wi-Fi indexes, 2.4 GHz channels, 5 GHz channels and maximum width of each index in MHz.
+# Index 4 also has 149-165 in the Z5, but not in the Z8: only what they share is listed.
+# Details in docs/TECHNICAL.md.
+_ALL = (20, 40, 80)
 _RULES = (
-    (range(1, 4), "1-13", "36-64, 100-140"),
-    (range(4, 7), "1-13", "36-64, 100-140, 149-165"),
-    (range(7, 8), "1-11", ""),
-    (range(8, 11), "1-11", "36-64"),
-    (range(14, 17), "1-11", "149-161"),
-    (range(17, 20), "1-11", "36-64, 100-132, 149-161"),
-    (range(20, 23), "1-11", "36-64, 100-116, 132-140, 149-165"),
-    (range(23, 25), "1-11", "36-64, 149-161"),
-    (range(25, 26), "1-13", "36-64, 149-165"),
+    (range(1, 5), "1-13", "36-64, 100-140", (20, 40, 80, 20)),
+    (range(5, 7), "1-13", "36-64, 100-140, 149-165", (40, 80)),
+    (range(7, 8), "1-11", "", (20,)),
+    (range(8, 11), "1-11", "36-64", _ALL),
+    (range(14, 17), "1-11", "149-161", _ALL),
+    (range(17, 20), "1-11", "36-64, 100-132, 149-161", _ALL),
+    (range(20, 23), "1-11", "36-64, 100-116, 132-140, 149-165", _ALL),
+    (range(23, 25), "1-11", "36-64, 149-161", (20, 40)),
+    (range(25, 26), "1-13", "36-64, 149-165", (80,)),
     # From here on, only seen in the Z8.
-    (range(29, 32), "1-11", "36-48, 100-116, 132-140, 149-165"),
-    (range(32, 35), "1-11", "52-64, 100-116, 132-140, 149-165"),
-    (range(35, 38), "1-11", "100-116, 132-140, 149-165"),
-    (range(38, 40), "1-11", "36-48, 149-161"),
-    (range(40, 42), "1-11", "52-64, 149-161"),
-    (range(42, 45), "1-11", "52-64"),
-    (range(45, 48), "1-11", "36-48"),
-    (range(48, 51), "1-13", "52-64, 100-140, 149-165"),
-    (range(51, 54), "1-13", "100-140, 149-165"),
+    (range(29, 32), "1-11", "36-48, 100-116, 132-140, 149-165", _ALL),
+    (range(32, 35), "1-11", "52-64, 100-116, 132-140, 149-165", _ALL),
+    (range(35, 38), "1-11", "100-116, 132-140, 149-165", _ALL),
+    (range(38, 40), "1-11", "36-48, 149-161", (20, 40)),
+    (range(40, 42), "1-11", "52-64, 149-161", (20, 40)),
+    (range(42, 45), "1-11", "52-64", _ALL),
+    (range(45, 48), "1-11", "36-48", _ALL),
+    (range(48, 51), "1-13", "52-64, 100-140, 149-165", _ALL),
+    (range(51, 54), "1-13", "100-140, 149-165", _ALL),
 )
 # What can be chosen by hand: every value whose channels are known.
-KNOWN_VALUES = tuple(index for ids, _, _ in _RULES for index in ids)
+KNOWN_VALUES = {
+    index: (width, low, high)
+    for ids, low, high, widths in _RULES
+    for index, width in zip(ids, widths)  # noqa: B905
+}
 CHANNEL_GROUPS = (range(36, 65, 4), range(100, 145, 4), range(149, 166, 4))
 
 
@@ -124,7 +130,7 @@ def model_name(model: str) -> str:
 
 
 def rules_for(index: int) -> tuple[str, str] | None:
-    return next(((low, high) for ids, low, high in _RULES if index in ids), None)
+    return KNOWN_VALUES[index][1:] if index in KNOWN_VALUES else None
 
 
 def expand(ranges: str) -> set[int]:
@@ -539,14 +545,9 @@ EN = {
     "gate_3": "If the camera stops switching on or answering over USB, I will not be able to go back "
     "to the original value.",
     "continue": "Continue",
-    "values_link": "See what is known about each model",
     "by_hand_title": "Choose the value by hand",
-    "by_hand_body": "The best clue is the "
-    "report of another camera of the same model, sold where you use yours.",
-    "by_hand_note": "Values with the same channels differ in their maximum channel width. From 29 on, "
-    "they have only been seen in the Z8.",
+    "value_now": "Current value: {index}",
     "value": "Value",
-    "row_value": "With this value",
     "change_value": "Change value",
     "undo": "Go back to the original region",
     "copy": "Copy report",
@@ -643,14 +644,9 @@ ES = {
     "gate_3": "Si la cámara deja de encenderse o de responder por USB, no podré volver al valor "
     "original.",
     "continue": "Continuar",
-    "values_link": "Ver lo que se sabe de cada modelo",
     "by_hand_title": "Elegir el valor a mano",
-    "by_hand_body": "La mejor pista es el "
-    "informe de otra cámara del mismo modelo, vendida donde tú usas la tuya.",
-    "by_hand_note": "Los valores con los mismos canales se diferencian en el ancho de canal máximo. "
-    "Del 29 en adelante solo se han visto en la Z8.",
+    "value_now": "Valor actual: {index}",
     "value": "Valor",
-    "row_value": "Con este valor",
     "change_value": "Cambiar valor",
     "undo": "Volver a la región original",
     "copy": "Copiar informe",
@@ -980,8 +976,8 @@ class App:
         ):
             self.link(row, text, command).pack(side="right", padx=(self.px(16), 0))
 
-    def channel_table(self, status, second_row=None):
-        """Writes the channels. With a second row, returns a function to preview an index.
+    def channel_table(self, status, two_rows=False):
+        """Writes the channels. With two rows, returns a function to preview an index.
 
         The second row stays hidden until that function is called with an index.
         """
@@ -1008,9 +1004,9 @@ class App:
         cell(1, 0, self.t("row_camera"), "body", ink)
         cell(1, 1, low, "strong", ink)
         cell(1, 2, high or self.t("none"), "strong", ink)
-        if not second_row:
+        if not two_rows:
             return None
-        new_name = cell(2, 0, self.t(second_row), "body", ink)
+        new_name = cell(2, 0, self.t("row_new"), "body", ink)
         new_low = cell(2, 1, "", "strong", self.color["signal"])
         new_high = cell(2, 2, "", "strong", self.color["signal"])
         new_row = (new_name, new_low, new_high)
@@ -1139,7 +1135,7 @@ class App:
             )
             option.pack(fill="x")
             radios[name] = option
-        preview = self.channel_table(status, second_row="row_new")
+        preview = self.channel_table(status, two_rows=True)
         self.camera_details(status)
         items = [(self.t("change"), lambda: self.show(self.confirm, chosen.get()), True)]
         if status.can_undo:
@@ -1161,9 +1157,10 @@ class App:
         self.footer()
 
     def by_hand(self, status):
-        self.heading(self.t("by_hand_title"), self.t("by_hand_body"))
-        columns = "{:>5}   {:<8}  {}"
-        titles = columns.format(self.t("value"), "2.4 GHz", "5 GHz")
+        known = list(KNOWN_VALUES)
+        self.heading(self.t("by_hand_title"), self.t("value_now", index=status.index))
+        columns = "{:>5}   {:>3}   {:<7}   {}"
+        titles = columns.format(self.t("value"), "MHz", "2.4 GHz", "5 GHz")
         self.label(titles, "list", self.color["soft"], pady=(14, 2)).configure(padx=self.px(6))
         frame = self.tk.Frame(self.page, bg=self.color["paper"])
         frame.pack(fill="x")
@@ -1183,18 +1180,13 @@ class App:
             highlightbackground=self.color["line"],
             highlightcolor=self.color["ink"],
         )
-        for index in KNOWN_VALUES:
-            low, high = rules_for(index)
-            text = columns.format(index, low, high or self.t("none"))
+        for index, (width, low, high) in KNOWN_VALUES.items():
+            text = columns.format(index, width, low, high or self.t("none"))
             values.insert("end", self.t("current", region=text) if index == status.index else text)
         bar = self.tk.Scrollbar(frame, command=values.yview)
         values.configure(yscrollcommand=bar.set)
         bar.pack(side="right", fill="y")
         values.pack(side="left", fill="x", expand=True)
-        self.label(self.t("by_hand_note"), "small", self.color["soft"], pady=(6, 0))
-        self.links((self.t("values_link"), lambda: webbrowser.open(VALUES)))
-        preview = self.channel_table(status, second_row="row_value")
-        self.camera_details(status)
         made = self.buttons(
             (self.t("change_value"), lambda: self.show(self.confirm_value, self.value), True),
             (self.t("back"), lambda: self.show(self.result, status), False),
@@ -1202,9 +1194,8 @@ class App:
 
         def update(event=None):
             picked = values.curselection()
-            self.value = KNOWN_VALUES[picked[0]] if picked else None
+            self.value = known[picked[0]] if picked else None
             is_new = self.value is not None and self.value != status.index
-            preview(self.value if is_new else None)
             made[0].configure(
                 state="normal" if is_new else "disabled",
                 bg=self.color["signal" if is_new else "off"],
@@ -1212,9 +1203,9 @@ class App:
 
         shown = status.index if self.value is None else self.value
         if self.value is not None:
-            values.selection_set(KNOWN_VALUES.index(self.value))
+            values.selection_set(known.index(self.value))
         if shown in KNOWN_VALUES:
-            values.yview(max(0, KNOWN_VALUES.index(shown) - 4))
+            values.yview(max(0, known.index(shown) - 4))
         values.bind("<<ListboxSelect>>", update)
         update()
         values.focus_set()
