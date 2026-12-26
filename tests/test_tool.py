@@ -407,6 +407,14 @@ def test_window_writes_the_region_that_was_chosen(plug, app):
     assert fake.writes == [22]
 
 
+def test_window_copies_the_report_of_an_untested_camera(plug, app):
+    plug(FakeCamera("Z 6", "V3.80", wifi=7))
+    app.press("check")
+    app.found()[tool.EN["copy"]].invoke()
+    assert "wifi_index:   7" in app.root.clipboard_get()
+    assert tool.EN["copied"] in app.found()
+
+
 def pick_value(app, value):
     pending = [app.page]
     while pending:

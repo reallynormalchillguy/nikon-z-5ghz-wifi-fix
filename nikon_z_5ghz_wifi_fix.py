@@ -31,7 +31,7 @@ import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 
-__version__ = "0.6.1b1"
+__version__ = "0.6.2b1"
 PROJECT = "https://github.com/reallynormalchillguy/nikon-z-5ghz-wifi-fix"
 FOLDER = Path.home() / ".nikon-z-5ghz-wifi-fix"
 NZLANG = "1.1.3"  # exact on purpose: we use internal functions of this version
@@ -1064,12 +1064,12 @@ class App:
             self.heading(self.t("untested_title"), self.t("untested_body"))
             self.channel_table(status)
             self.camera_details(status)
-            items = [(self.t("copy"), lambda: self.copy(status, made[0]), True)]
+            items = [(self.t("by_hand"), lambda: self.show(self.gate, status), True)]
             if status.can_undo:
                 items.append((self.t("undo"), lambda: self.show(self.confirm_undo), False))
-            made = self.buttons(*items, (self.t("check_again"), self.do_check, False))
-            self.links(
-                (self.t("by_hand"), lambda: self.show(self.gate, status)),
+            self.buttons(*items, (self.t("check_again"), self.do_check, False))
+            links = self.links(
+                (self.t("copy"), lambda: self.copy(status, links[0])),
                 (
                     self.t("open_github"),
                     lambda: webbrowser.open(f"{PROJECT}/issues/new?template=camera-report.md"),
