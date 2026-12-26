@@ -82,7 +82,7 @@ Si tu cámara se puede cambiar, **elige dónde la usas**. La ventana muestra qu�
 
 **Si la herramienta avisa de un fallo durante el cambio, no lo repitas.** Abre un issue con el texto completo.
 
-En Windows usa el controlador normal de la cámara, sin Zadig. En Linux y macOS usa libusb. **El método se probó con una cámara real en Windows; esta ventana solo se ha probado con cámaras simuladas.**
+En Windows usa el controlador normal de la cámara, sin Zadig. En Linux y macOS usa libusb. **Probada en Windows con una ZR real. En Linux y macOS solo se ha probado con cámaras simuladas.**
 
 ## Ayuda a añadir tu cámara
 

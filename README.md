@@ -82,7 +82,7 @@ If your camera can be changed, **choose where you use it**. The window shows whi
 
 **If the tool reports a failure during the change, do not repeat it.** Open an issue with the full text.
 
-Windows uses its normal camera driver, so Zadig is not needed. Linux and macOS use libusb. **The method was tested on a real camera on Windows; this window has only been tested with simulated cameras.**
+Windows uses its normal camera driver, so Zadig is not needed. Linux and macOS use libusb. **Tested on Windows with a real ZR. Linux and macOS have only been tested with simulated cameras.**
 
 ## Help add your camera
 
