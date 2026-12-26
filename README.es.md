@@ -84,10 +84,9 @@ Es la opción más potente de la herramienta. El valor es el número que guarda 
 | Z5 II, Z6 III | 6 ? | 16 ? | 22 ? | 24 ? |
 | Z8 | 6 ? | 16 ? | 31 ? | 39 ? |
 | Z50 II | 10 ? | 16 ? | 22 ? | 24 ? |
-| Z f, Z9, Z6 II, Z7 II | 10 ? | sin 5 GHz | 22 ? | 24 ? |
+| Z f, Z9, Z6, Z6 II, Z7, Z7 II, Z50 | 10 ? | sin 5 GHz | 22 ? | 24 ? |
 | Z5, Z fc | sin 5 GHz | sin 5 GHz | 22 ? | 24 ? |
 | Z30 | sin 5 GHz | sin 5 GHz | sin 5 GHz | sin 5 GHz |
-| Z6, Z7, Z50 | no se sabe | no se sabe | no se sabe | no se sabe |
 
 ✅ visto en una ZR real · ? sospecha sin confirmar · "sin 5 GHz": Nikon no lo indica ahí para ese modelo
 

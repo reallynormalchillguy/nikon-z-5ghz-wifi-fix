@@ -88,7 +88,7 @@ Taken from each model's manual and matched to the table above, with the widest v
 | USA, Canada, Mexico, Australia, New Zealand, Fiji | 22 |
 | Other countries in the Americas | 24 |
 
-**[Z f](https://onlinemanual.nikonimglib.com/zf/en/bluetooth_and_wi-fi_guid-06532284-9899-b3f6-ae6f-36f547f70f07_331.html), [Z9](https://onlinemanual.nikonimglib.com/z9/en/bluetooth_and_wi-fi_guid-05d29ed9-d695-0127-d42d-e2c4039eb887_313.html), [Z6 II, Z7 II](https://onlinemanual.nikonimglib.com/z7II_z6II/en/15_technical_notes_16.html)**
+**[Z f](https://onlinemanual.nikonimglib.com/zf/en/bluetooth_and_wi-fi_guid-06532284-9899-b3f6-ae6f-36f547f70f07_331.html), [Z9](https://onlinemanual.nikonimglib.com/z9/en/bluetooth_and_wi-fi_guid-05d29ed9-d695-0127-d42d-e2c4039eb887_313.html), [Z6 II, Z7 II](https://onlinemanual.nikonimglib.com/z7II_z6II/en/15_technical_notes_16.html), [Z6, Z7](https://onlinemanual.nikonimglib.com/z7_z6/en/14_technical_notes_06.html)**
 
 | Region | Index |
 |---|---|
@@ -97,6 +97,15 @@ Taken from each model's manual and matched to the table above, with the widest v
 | USA, Canada, Mexico | 22 |
 | Other countries in the Americas | 24 |
 | Georgia | 16 |
+
+**[Z50](https://onlinemanual.nikonimglib.com/z50/en/90_technical_notes_08.html)**
+
+| Region | Index |
+|---|---|
+| Europe (except the countries below), Uzbekistan | 10 |
+| Africa, Asia, Oceania, Albania, Armenia, Georgia, Kyrgyzstan, Moldova, Tajikistan (no 5 GHz) | 7 |
+| USA, Canada, Mexico | 22 |
+| Other countries in the Americas | 24 |
 
 **[Z5](https://onlinemanual.nikonimglib.com/z5/en/15_technical_notes_08.html), [Z fc](https://onlinemanual.nikonimglib.com/zfc/en/15-15.html)**
 
@@ -119,7 +128,7 @@ Taken from each model's manual and matched to the table above, with the widest v
 | India | 25 |
 | Africa, Middle East, Taiwan, Bangladesh, Pakistan, Bolivia (no 5 GHz) | 7 |
 
-The Z9, Z5, Z6 II and Z7 II manuals give 5180-5825 MHz for the USA without its gaps; the same gaps as in the Z f are assumed. Z6, Z7 and Z50 are missing because their regions outside the Americas are not confirmed. The Z30 has no 5 GHz.
+The Z9, Z5, Z6, Z7, Z6 II, Z7 II and Z50 manuals give 5180-5825 MHz for the USA without its gaps; the same gaps as in the Z f are assumed. The Z6 and Z7 have separate manuals: the general one lists Europe and the Americas, and [the one for Asia](https://onlinemanual.nikonimglib.com/z7_z6/en-nsg/14_technical_notes_06.html) lists only 2.4 GHz. The [Z30](https://onlinemanual.nikonimglib.com/z30/en/15-15.html) has no 5 GHz.
 
 ## Safety rules in the code
 

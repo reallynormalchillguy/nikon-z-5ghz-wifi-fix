@@ -84,10 +84,9 @@ This is the tool's most powerful option. The value is the number that the camera
 | Z5 II, Z6 III | 6 ? | 16 ? | 22 ? | 24 ? |
 | Z8 | 6 ? | 16 ? | 31 ? | 39 ? |
 | Z50 II | 10 ? | 16 ? | 22 ? | 24 ? |
-| Z f, Z9, Z6 II, Z7 II | 10 ? | no 5 GHz | 22 ? | 24 ? |
+| Z f, Z9, Z6, Z6 II, Z7, Z7 II, Z50 | 10 ? | no 5 GHz | 22 ? | 24 ? |
 | Z5, Z fc | no 5 GHz | no 5 GHz | 22 ? | 24 ? |
 | Z30 | no 5 GHz | no 5 GHz | no 5 GHz | no 5 GHz |
-| Z6, Z7, Z50 | unknown | unknown | unknown | unknown |
 
 ✅ seen on a real ZR · ? suspected, not confirmed · "no 5 GHz": Nikon does not list it there for that model
 

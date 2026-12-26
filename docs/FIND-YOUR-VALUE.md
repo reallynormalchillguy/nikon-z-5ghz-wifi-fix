@@ -4,6 +4,8 @@
 
 Your camera stores a number, its **value**, that decides which Wi-Fi channels it can use. You can work out which one you need without any special knowledge. Steps 1 to 4 change nothing in the camera.
 
+We have already done steps 3 and 4 for you for every model we know: the results are the [suspected values](../README.md#suspected-values). What is missing is someone to confirm them on a real camera, and this guide lets you check them yourself.
+
 This is how the first camera was fixed: a Nikon ZR bought in Asia and used in Europe. It is the example in every step.
 
 ## 1. Read the value your camera has now
@@ -23,7 +25,7 @@ Look up in your router's settings which 5 GHz channel it uses.
 
 ## 3. Find out which channels Nikon allows in your country
 
-Open [Nikon's online manual](https://onlinemanual.nikonimglib.com/) for **your exact model** and look for "Compliance information" or "Bluetooth and Wi-Fi", in the technical notes. The English version lists the frequencies by region. For many models there is a direct link in the [technical notes](TECHNICAL.md#regions-of-each-model).
+Open [Nikon's online manual](https://onlinemanual.nikonimglib.com/) for **your exact model** and look for "Compliance information", "Bluetooth and Wi-Fi" or "Specifications", in the technical notes. The English version lists the frequencies by region. There is a direct link for each model in the [technical notes](TECHNICAL.md#regions-of-each-model).
 
 The manual gives frequencies in MHz. To turn them into 5 GHz channels, **subtract 5000 and divide by 5**:
 
