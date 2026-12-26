@@ -39,13 +39,13 @@ The value is the number that the camera stores to choose its channels. **Only th
 | Z5 II, Z6 III | 6 ? | 16 ? | 22 ? | 24 ? |
 | Z8 | 6 ? | 16 ? | 31 ? | 39 ? |
 | Z50 II | 10 ? | 16 ? | 22 ? | 24 ? |
-| Z f, Z9, Z6, Z6 II, Z7, Z7 II, Z50 | 10 ? | no 5 GHz | 22 ? | 24 ? |
-| Z5, Z fc | no 5 GHz | no 5 GHz | 22 ? | 24 ? |
-| Z30 | no 5 GHz | no 5 GHz | no 5 GHz | no 5 GHz |
+| Z f, Z9, Z6, Z6 II, Z7, Z7 II, Z50 | 10 ? | off | 22 ? | 24 ? |
+| Z5, Z fc | off | off | 22 ? | 24 ? |
+| Z30 | not listed | not listed | not listed | not listed |
 
-✅ seen on a real ZR · ? suspected, not confirmed · "no 5 GHz": Nikon does not list it there for that model
+✅ seen on a real ZR · ? suspected, not confirmed · "off": the camera has 5 GHz, but Nikon does not offer it in that region · "not listed": Nikon does not mention 5 GHz for that model anywhere
 
-**If it says "no 5 GHz"**, you may not get 5 GHz even if you change the value.
+**If it says "off"**, another value might turn 5 GHz on, but nobody has tried it yet. Since Nikon does not offer it there on that model, it may not be allowed.
 
 **Before you use a number from the table, [check it with the guide](docs/CHECK-YOUR-VALUE.md).** It takes a few minutes and changes nothing.
 

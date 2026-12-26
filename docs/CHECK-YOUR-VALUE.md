@@ -26,7 +26,8 @@ Look up in your router's settings which 5 GHz channel it uses.
 Find your model and your region in the [table of suspected values](../README.md#suspected-values).
 
 - **It gives a number:** check that the channels of that value in the [list](TECHNICAL.md#wi-fi-index-table) include your router's.
-- **It says "no 5 GHz":** stop here. Nikon does not offer it there on that model, and it may not work or not be allowed.
+- **It says "off":** the camera has 5 GHz, but Nikon does not offer it in your region. Another value might turn it on, but nobody has tried it yet, and it may not be allowed. Ask in an issue before you try.
+- **It says "not listed":** Nikon does not mention 5 GHz for that model anywhere. Do not change the value.
 - **Your country or your model is not there:** [see below](#if-your-country-or-model-is-not-in-the-table).
 
 Look at the [reports](../../../issues) too. One from your same model, bought where you use yours and with 5 GHz working, is the best proof. If it does not match the table, do not change anything yet and ask in an issue.

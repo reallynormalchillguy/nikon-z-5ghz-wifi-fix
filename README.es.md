@@ -39,13 +39,13 @@ El valor es el número que guarda la cámara para elegir sus canales. **Solo los
 | Z5 II, Z6 III | 6 ? | 16 ? | 22 ? | 24 ? |
 | Z8 | 6 ? | 16 ? | 31 ? | 39 ? |
 | Z50 II | 10 ? | 16 ? | 22 ? | 24 ? |
-| Z f, Z9, Z6, Z6 II, Z7, Z7 II, Z50 | 10 ? | sin 5 GHz | 22 ? | 24 ? |
-| Z5, Z fc | sin 5 GHz | sin 5 GHz | 22 ? | 24 ? |
-| Z30 | sin 5 GHz | sin 5 GHz | sin 5 GHz | sin 5 GHz |
+| Z f, Z9, Z6, Z6 II, Z7, Z7 II, Z50 | 10 ? | desactivado | 22 ? | 24 ? |
+| Z5, Z fc | desactivado | desactivado | 22 ? | 24 ? |
+| Z30 | no consta | no consta | no consta | no consta |
 
-✅ visto en una ZR real · ? sospecha sin confirmar · "sin 5 GHz": Nikon no lo indica ahí para ese modelo
+✅ visto en una ZR real · ? sospecha sin confirmar · "desactivado": la cámara tiene 5 GHz, pero Nikon no lo ofrece en esa región · "no consta": Nikon no menciona 5 GHz para ese modelo en ningún sitio
 
-**Si pone "sin 5 GHz"**, puede que no consigas 5 GHz aunque cambies el valor.
+**Si pone "desactivado"**, puede que otro valor active los 5 GHz, pero nadie lo ha probado todavía. Como Nikon no los ofrece ahí en ese modelo, puede que no estén permitidos.
 
 **Antes de usar un número de la tabla, [compruébalo con la guía](docs/COMPRUEBA-TU-VALOR.md).** Se tarda unos minutos y no cambia nada.
 
