@@ -92,11 +92,11 @@ Es la opción más potente de la herramienta. El valor es el número que guarda 
 
 Algunos países son distintos, como Ucrania, Georgia, India o Australia. Mira los [valores de cada modelo](docs/TECHNICAL.md#regions-of-each-model) (en inglés).
 
-### Puedes averiguar tu valor
+### Compruébalo antes de cambiarlo
 
-**No tienes que fiarte de esta tabla.** Puedes averiguar el valor de tu cámara tú mismo, con la herramienta, tu router y el manual de Nikon. Así se arregló la primera cámara, y casi todos los pasos son solo mirar.
+**No copies sin más el número de la tabla.** En unos minutos, y sin cambiar nada, puedes comprobar si el problema es de verdad la región y si ese valor encaja con tu router.
 
-**[Sigue la guía paso a paso →](docs/ENCUENTRA-TU-VALOR.md)**
+**[Sigue la guía paso a paso →](docs/COMPRUEBA-TU-VALOR.md)**
 
 ### Los riesgos
 
