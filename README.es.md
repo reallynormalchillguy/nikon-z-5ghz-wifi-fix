@@ -43,7 +43,7 @@ Lo que se sabe de cada modelo está en las [notas técnicas](docs/TECHNICAL.md#r
 ## Cómo se usa
 
 1. **Instala [Python](https://www.python.org/downloads/)** 3.10 o posterior, si no lo tienes.
-2. **Descarga** [`nikon_z_5ghz_wifi_fix.py`](nikon_z_5ghz_wifi_fix.py): ábrelo y pulsa el botón de descarga ("Download raw file").
+2. **Descarga** `nikon_z_5ghz_wifi_fix.py` de la [última versión](../../releases/latest), en "Assets".
 3. **Carga la batería**, conecta una sola cámara por USB y enciéndela. Cierra NX Studio y programas parecidos.
 4. **Haz doble clic en el archivo** y pulsa **Comprobar cámara**. Esto solo lee, no cambia nada.
 5. **Elige dónde usas la cámara** y pulsa **Cambiar región**.
