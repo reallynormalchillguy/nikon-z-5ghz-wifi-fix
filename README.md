@@ -8,7 +8,10 @@ Each camera stores a number that decides which Wi-Fi channels it can use. If you
 
 > **Beta, with no guarantee.** Tested on only one camera: a Nikon ZR.
 
-![The tool compares the camera's current channels with those of the chosen region](docs/window-en.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/window-en-dark.png">
+  <img alt="The tool compares the camera's current channels with those of the chosen region" src="docs/window-en.png">
+</picture>
 
 ## Why it happens
 
@@ -64,7 +67,10 @@ This is the tool's most powerful option. The value is the number that the camera
 - **47 values to choose from**, each with its 2.4 and 5 GHz channels and its maximum width (20, 40 or 80 MHz).
 - **It saves the original value** before changing anything, so you can go back.
 
-![List of values with their channels and maximum width](docs/by-hand-en.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/by-hand-en-dark.png">
+  <img alt="List of values with their channels and maximum width" src="docs/by-hand-en.png">
+</picture>
 
 **How to use it:** check the camera, press **Choose the value by hand**, accept the three warnings and choose a value from the list.
 
