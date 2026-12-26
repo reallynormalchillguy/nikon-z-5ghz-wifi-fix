@@ -415,6 +415,41 @@ def test_window_copies_the_report_of_an_untested_camera(plug, app):
     assert tool.EN["copied"] in app.found()
 
 
+def settle(app):
+    for _ in range(60):
+        app.root.update()
+        app.root.after(5)
+
+
+def test_window_grows_even_if_its_size_was_fixed(plug, app):
+    plug(FakeCamera())
+    settle(app)
+    app.root.geometry(f"{app.root.winfo_width()}x{app.root.winfo_height()}")
+    settle(app)
+    small = app.root.winfo_height()
+    app.press("check")
+    settle(app)
+    assert small < app.root.winfo_height() == app.root.winfo_reqheight()
+    app.root.geometry(f"{app.root.winfo_width()}x{app.root.winfo_height()}")
+    tall = app.root.winfo_height()
+    app.found()[tool.EN["europe"]].invoke()  # one more row
+    settle(app)
+    assert tall < app.root.winfo_height() == app.root.winfo_reqheight()
+    app.root.geometry("300x100")
+    app.press("by_hand")
+    settle(app)
+    assert app.root.winfo_height() == app.root.winfo_reqheight()
+
+
+def test_window_reports_a_screen_that_cannot_be_drawn(plug, app, monkeypatch):
+    plug(FakeCamera())
+    monkeypatch.setattr(app, "channel_table", lambda *a, **k: 1 / 0)
+    app.press("check")
+    assert app.current[0] == app.broken and "ZeroDivisionError" in app.current[1][0]
+    settle(app)
+    assert app.current[0] == app.broken
+
+
 def pick_value(app, value):
     pending = [app.page]
     while pending:

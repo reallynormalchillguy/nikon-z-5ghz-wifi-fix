@@ -31,7 +31,7 @@ import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 
-__version__ = "0.6.2b1"
+__version__ = "0.6.3b1"
 PROJECT = "https://github.com/reallynormalchillguy/nikon-z-5ghz-wifi-fix"
 FOLDER = Path.home() / ".nikon-z-5ghz-wifi-fix"
 NZLANG = "1.1.3"  # exact on purpose: we use internal functions of this version
@@ -589,6 +589,9 @@ EN = {
     "install_failed": "The component could not be downloaded. Check your internet connection.\n\n{detail}",
     "unexpected": "Make sure the camera is on and awake, and that no other program is using "
     "it.\n\n{detail}",
+    "broken_title": "The window has failed",
+    "broken_body": "Close the program, open it again and check the camera to see its current value. "
+    "Please report this text on GitHub:\n\n{detail}",
     "wait": "The camera is being changed. Wait until it finishes before closing.",
 }
 
@@ -690,6 +693,9 @@ ES = {
     "\n\n{detail}",
     "unexpected": "Comprueba que la cámara esté encendida y despierta, y que ningún otro programa "
     "la esté usando.\n\n{detail}",
+    "broken_title": "La ventana ha fallado",
+    "broken_body": "Cierra el programa, ábrelo otra vez y comprueba la cámara para ver su valor actual. "
+    "Por favor, publica este texto en GitHub:\n\n{detail}",
     "wait": "Se está cambiando la cámara. Espera a que termine antes de cerrar.",
 }
 
@@ -796,6 +802,7 @@ class App:
         root.title("Nikon Z 5 GHz Wi-Fi fix")
         root.resizable(False, False)
         root.protocol("WM_DELETE_WINDOW", self.close)
+        root.report_callback_exception = self.screen_failed
         self.page = tk.Frame(root, padx=self.px(32), pady=self.px(24))
         self.page.pack(fill="both", expand=True)
         self.paint_window()
@@ -817,6 +824,26 @@ class App:
         # keeps every screen equally wide
         self.tk.Frame(self.page, bg=self.color["paper"], width=self.px(self.WIDTH), height=1).pack()
         screen(*args)
+        self.fit()
+        self.root.after(200, self.fit)  # Windows may still be resizing it
+
+    def fit(self):
+        """The window follows its content, even if the system fixed its size before."""
+        root = self.root
+        root.geometry("")
+        root.update_idletasks()
+        needed = root.winfo_reqwidth(), root.winfo_reqheight()
+        if (root.winfo_width(), root.winfo_height()) != needed and root.winfo_ismapped():
+            root.geometry("{}x{}".format(*needed))
+
+    def screen_failed(self, kind, error, trace):
+        """Tk hides errors by default, which would leave half a screen."""
+        if self.current[0] != self.broken:
+            self.show(self.broken, f"{kind.__name__}: {error}")
+
+    def broken(self, detail):
+        self.heading(self.t("broken_title"), self.t("broken_body", detail=detail))
+        self.footer()
 
     def paint_window(self):
         self.root.configure(bg=self.color["paper"])
@@ -1109,6 +1136,7 @@ class App:
                 bg=self.color["signal" if is_new else "off"],
             )
             (radios[self.choice] if self.choice else self.page).focus_set()
+            self.root.after_idle(self.fit)  # the comparison needs more room
 
         radios = {}
         for name in regions:
