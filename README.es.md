@@ -60,8 +60,7 @@ Es la opción más potente de la herramienta. El valor es el número que guarda 
 
 **No hay un número que sirva para todas las cámaras.** El correcto depende de tu modelo y de dónde la usas, así que no copies el de un modelo distinto.
 
-
-- **Funciona con cualquier Nikon Z**, también con las que no están probadas y con modelos futuros.
+- **Puedes probarla en cualquier Nikon Z**, aunque nadie haya probado aún ese modelo.
 - **47 valores para elegir**, cada uno con sus canales de 2,4 y 5 GHz y su ancho máximo (20, 40 u 80 MHz).
 - **Guarda el valor original** antes de cambiar nada, para poder volver atrás.
 
