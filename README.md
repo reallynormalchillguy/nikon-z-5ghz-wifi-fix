@@ -33,7 +33,7 @@ These are the ones [Nikon lists for the ZR](https://onlinemanual.nikonimglib.com
 | Rest of the Americas | 1-11 | 36-64, 149-161 |
 | Georgia, Azerbaijan, Algeria, Egypt, Morocco, Republic of the Congo | 1-11 | 36-64 |
 
-These are the channels the **camera** may use. Your router may offer fewer: in Europe, many home routers do not have 149-165.
+These are the channels the **camera** may use. Your router may offer fewer: in Europe, most home routers do not have 149-165.
 
 Is your country missing, or are you in Japan? Nikon's English manual does not list it, so the tool does not offer it.
 

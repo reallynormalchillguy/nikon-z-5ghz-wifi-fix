@@ -29,7 +29,7 @@ import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 
-__version__ = "0.3.1b1"
+__version__ = "0.3.2b1"
 PROJECT = "https://github.com/reallynormalchillguy/nikon-z-5ghz-wifi-fix"
 FOLDER = Path.home() / ".nikon-z-5ghz-wifi-fix"
 NZLANG = "1.1.3"  # exact on purpose: we use internal functions of this version
@@ -469,13 +469,13 @@ EN = {
     "writing_body": "Do not unplug the cable or switch the camera off.",
     "row_camera": "Your camera now",
     "row_new": "With the region you choose",
-    "strip_unknown": "Connect the camera to see its 5 GHz channels",
-    "strip_undecoded": "This camera's Wi-Fi value is not decoded yet",
-    "strip_now": "5 GHz channels now: {channels}",
-    "strip_adds": "Adds {channels}",
-    "strip_loses": "Loses {channels}",
-    "strip_same": "Same 5 GHz channels",
-    "europe_note": "The camera can use 149-165, but many home routers in Europe do not offer them.",
+    "band_low": "2.4 GHz channels",
+    "band_high": "5 GHz channels",
+    "undecoded": "This camera's Wi-Fi value is not decoded yet",
+    "adds": "Adds 5 GHz channels {channels}",
+    "loses": "Loses 5 GHz channels {channels}",
+    "same": "Same 5 GHz channels",
+    "europe_note": "The camera can use 149-165, but most home routers in Europe do not offer them.",
     "none": "none",
     "presumed": "Channels taken from other Nikon models, not confirmed on this one.",
     "details": "Nikon {model}   Firmware {firmware}   Wi-Fi index {index}",
@@ -552,13 +552,14 @@ ES = {
     "writing_body": "No desconectes el cable ni apagues la cámara.",
     "row_camera": "Tu cámara ahora",
     "row_new": "Con la región que elijas",
-    "strip_unknown": "Conecta la cámara para ver sus canales de 5 GHz",
-    "strip_undecoded": "El valor Wi-Fi de esta cámara aún no está descifrado",
-    "strip_now": "Canales de 5 GHz ahora: {channels}",
-    "strip_adds": "Añade {channels}",
-    "strip_loses": "Pierde {channels}",
-    "strip_same": "Los mismos canales de 5 GHz",
-    "europe_note": "La cámara puede usar 149-165, pero muchos routers domésticos en Europa no los ofrecen.",
+    "band_low": "Canales de 2,4 GHz",
+    "band_high": "Canales de 5 GHz",
+    "undecoded": "El valor Wi-Fi de esta cámara aún no está descifrado",
+    "adds": "Añade los canales de 5 GHz {channels}",
+    "loses": "Pierde los canales de 5 GHz {channels}",
+    "same": "Los mismos canales de 5 GHz",
+    "europe_note": "La cámara puede usar 149-165, pero la mayoría de routers domésticos en "
+    "Europa no los ofrecen.",
     "none": "ninguno",
     "presumed": "Canales sacados de otros modelos de Nikon, sin confirmar en este.",
     "details": "Nikon {model}   Firmware {firmware}   Índice Wi-Fi {index}",
@@ -844,104 +845,59 @@ class App:
                 highlightcolor=self.color["ink"],
             ).pack(side="right", padx=(self.px(16), 0))
 
-    def channel_strip(self, status=None, two_rows=False):
-        """Draws the 5 GHz channels. With two rows, returns a function to preview an index."""
-        high = status.rules[1] if status and status.rules else None
-        now = expand(high) if high is not None else set()
-        size, gap, group_gap = self.px(20), self.px(2), self.px(17)
-        second = self.px(54) if two_rows else 0
-        canvas = self.tk.Canvas(
-            self.page,
-            width=self.px(self.WIDTH),
-            height=second + self.px(104),
-            bg=self.color["paper"],
-            highlightthickness=0,
-        )
-        canvas.pack(pady=(self.px(20), 0), anchor="w")
+    def channel_table(self, status, two_rows=False):
+        """Writes the channels. With two rows, returns a function to preview an index."""
+        if status.rules is None:
+            self.label(self.t("undecoded"), "strong", pady=(20, 6))
+            return None
+        paper, ink = self.color["paper"], self.color["ink"]
+        table = self.tk.Frame(self.page, bg=paper)
+        table.pack(fill="x", pady=(self.px(20), 0))
 
-        def row(name, channels, top):
-            cells = {}
-            canvas.create_text(
-                0, top, text=name, anchor="nw", font=self.fonts["strong"], fill=self.color["ink"]
+        def cell(row, column, text, font, color):
+            item = self.tk.Label(
+                table, text=text, font=self.fonts[font], fg=color, bg=paper, bd=0, padx=0
             )
-            left = 0
-            for group in CHANNEL_GROUPS:
-                for channel in group:
-                    cells[channel] = canvas.create_rectangle(
-                        left, top + self.px(20), left + size, top + self.px(38)
-                    )
-                    left += size + gap
-                left += group_gap
-            paint(cells, channels)
-            return cells
+            item.grid(
+                row=row, column=column, sticky="w", padx=(0, self.px(28)), pady=(0, self.px(6))
+            )
+            return item
 
-        def paint(cells, channels):
-            for channel, cell in cells.items():
-                on = channel in channels
-                canvas.itemconfigure(
-                    cell,
-                    fill=self.color["signal"] if on else self.color["paper"],
-                    outline=self.color["signal"] if on else self.color["line"],
-                )
-
-        row(self.t("row_camera"), now, 0)
-        preview = row(self.t("row_new"), set(), second) if two_rows else None
-        left, top = 0, second + self.px(42)
-        for group in CHANNEL_GROUPS:
-            width = len(group) * (size + gap) - gap
-            canvas.create_text(
-                left,
-                top,
-                text=str(group[0]),
-                anchor="nw",
-                font=self.fonts["small"],
-                fill=self.color["soft"],
-            )
-            canvas.create_text(
-                left + width,
-                top,
-                text=str(group[-1]),
-                anchor="ne",
-                font=self.fonts["small"],
-                fill=self.color["soft"],
-            )
-            left += width + gap + group_gap
-        if status is None:
-            text = self.t("strip_unknown")
-        elif high is None:
-            text = self.t("strip_undecoded")
-        else:
-            text = self.t("strip_now", channels=describe(now) or self.t("none"))
-        first = canvas.create_text(
-            0,
-            second + self.px(72),
-            text=text,
-            anchor="nw",
-            font=self.fonts["strong"],
-            fill=self.color["soft"] if high is None else self.color["ink"],
-        )
-        lost = canvas.create_text(
-            0, second + self.px(72), anchor="nw", font=self.fonts["strong"], fill=self.color["warn"]
+        cell(0, 1, self.t("band_low"), "small", self.color["soft"])
+        cell(0, 2, self.t("band_high"), "small", self.color["soft"])
+        low, high = status.rules
+        cell(1, 0, self.t("row_camera"), "body", ink)
+        cell(1, 1, low, "strong", ink)
+        cell(1, 2, high or self.t("none"), "strong", ink)
+        if not two_rows:
+            return None
+        cell(2, 0, self.t("row_new"), "body", ink)
+        new_low = cell(2, 1, "", "strong", self.color["signal"])
+        new_high = cell(2, 2, "", "strong", self.color["signal"])
+        line = self.tk.Frame(self.page, bg=paper)
+        line.pack(fill="x", pady=(self.px(8), 0))
+        gained, lost = (
+            self.tk.Label(line, font=self.fonts["strong"], fg=color, bg=paper, bd=0, padx=0)
+            for color in (self.color["signal"], self.color["warn"])
         )
 
-        def show_index(index):
-            new = expand(rules_for(index)[1])
-            paint(preview, new)
+        def preview(index):
+            low, high = rules_for(index)
+            new_low.configure(text=low)
+            new_high.configure(text=high)
+            now, new = expand(status.rules[1]), expand(high)
             added, gone = new - now, now - new
-            text = self.t("strip_adds", channels=describe(added)) if added else ""
-            canvas.itemconfigure(
-                first,
-                text=text or ("" if gone else self.t("strip_same")),
-                fill=self.color["signal"] if text else self.color["soft"],
-            )
-            canvas.itemconfigure(
-                lost, text=self.t("strip_loses", channels=describe(gone)) if gone else ""
-            )
-            canvas.coords(
-                lost, canvas.bbox(first)[2] + self.px(20) if text else 0, second + self.px(72)
-            )
+            gained.pack_forget()
+            lost.pack_forget()
+            if added or not gone:
+                text = self.t("adds", channels=describe(added)) if added else self.t("same")
+                gained.configure(text=text, fg=self.color["signal" if added else "soft"])
+                gained.pack(side="left", padx=(0, self.px(20)))
+            if gone:
+                lost.configure(text=self.t("loses", channels=describe(gone)))
+                lost.pack(side="left")
 
-        return show_index
+        return preview
 
     # -- screens --
     def start(self):
@@ -950,7 +906,6 @@ class App:
             self.buttons((self.t("install"), self.do_install, True))
         else:
             self.heading(self.t("start_title"), self.t("start_body"))
-            self.channel_strip()
             self.buttons((self.t("check"), self.do_check, True))
         self.footer()
 
@@ -958,15 +913,13 @@ class App:
         self.label(self.t(title_key), "title")
         if body_key:
             self.label(self.t(body_key), pady=(10, 0))
-        if title_key != "installing":
-            self.channel_strip(self.status)
 
     def result(self, status):
         if status.writable:
             self.choose(status)
         else:
             self.heading(self.t("read_only_title"), self.t("read_only_body"))
-            self.channel_strip(status)
+            self.channel_table(status)
             self.camera_details(status)
             made = self.buttons(
                 (self.t("copy"), lambda: self.copy(status, made[0]), True),
@@ -1034,8 +987,8 @@ class App:
             )
             option.pack(fill="x")
             radios[name] = option
-        preview = self.channel_strip(status, two_rows=True)
-        note = self.label("", "small", pady=(0, 6))
+        preview = self.channel_table(status, two_rows=True)
+        note = self.label("", "small", pady=(8, 8))
         self.camera_details(status)
         items = [(self.t("change"), lambda: self.show(self.confirm, chosen.get()), True)]
         if status.can_undo:
