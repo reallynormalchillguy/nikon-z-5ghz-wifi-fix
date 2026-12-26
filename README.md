@@ -10,7 +10,7 @@ Each camera stores a number that decides which Wi-Fi channels it can use. If you
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/window-en-dark.png">
-  <img alt="The tool compares the camera's current channels with those of the chosen region" src="docs/window-en.png">
+  <img alt="The tool compares the camera's current channels with those of the chosen region" src="docs/window-en.png" width="440">
 </picture>
 
 ## Why it happens
@@ -85,7 +85,7 @@ This is the tool's most powerful option. The value is the number that the camera
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/by-hand-en-dark.png">
-  <img alt="List of values with their channels and maximum width" src="docs/by-hand-en.png">
+  <img alt="List of values with their channels and maximum width" src="docs/by-hand-en.png" width="440">
 </picture>
 
 **How to use it:** check the camera, press **Choose the value by hand**, accept the three warnings and choose a value from the list.

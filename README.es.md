@@ -10,7 +10,7 @@ Cada cámara guarda un número que decide qué canales Wi-Fi puede usar. Si tu m
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/window-es-dark.png">
-  <img alt="La herramienta compara los canales actuales de la cámara con los de la región elegida" src="docs/window-es.png">
+  <img alt="La herramienta compara los canales actuales de la cámara con los de la región elegida" src="docs/window-es.png" width="440">
 </picture>
 
 ## Por qué pasa
@@ -85,7 +85,7 @@ Es la opción más potente de la herramienta. El valor es el número que guarda 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/by-hand-es-dark.png">
-  <img alt="Lista de valores con sus canales y su ancho máximo" src="docs/by-hand-es.png">
+  <img alt="Lista de valores con sus canales y su ancho máximo" src="docs/by-hand-es.png" width="440">
 </picture>
 
 **Cómo se usa:** comprueba la cámara, pulsa **Elegir el valor a mano**, acepta los tres avisos y elige un valor de la lista.
