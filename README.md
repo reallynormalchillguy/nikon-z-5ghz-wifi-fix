@@ -26,14 +26,30 @@ None of them match, so the camera never shows the network. It is not broken, and
 
 ## Does it work with my camera?
 
-| Camera | Status |
-|---|---|
-| **ZR** with firmware V2.00 | ✅ **Tested** from Asia to Europe, and going back too. The other regions have not been tested. |
-| ZR with other firmware, Z5, Z5 II, Z6, Z6 II, Z6 III, Z7, Z7 II, Z8, Z9, Z30, Z50, Z50 II, Z f, Z fc | ⚠️ **Not tested.** It offers no regions, but you can [**choose the value by hand**](#choose-the-value-by-hand). |
+- ✅ **ZR with firmware V2.00: tested**, from Asia to Europe and back. The other regions have not been tested.
+- ⚠️ **Any other Nikon Z, or a ZR with other firmware: not tested.** The tool offers no regions, but you can [**choose the value by hand**](#choose-the-value-by-hand).
 
-**If you have a Z5, Z fc or Z30:** Nikon lists 5 GHz for the Z5 and Z fc only in the Americas, and nowhere for the Z30. You may not get 5 GHz even if you change the value.
+### Suspected values
 
-What is known about each model is in the [technical notes](docs/TECHNICAL.md#regions-of-each-model).
+The value is the number that the camera stores to choose its channels. **Only the two marked ✅ have been seen on a real camera.** The rest are what we suspect after comparing the channels in Nikon's manuals with the list of values.
+
+| Camera | Europe | Asia | USA, Canada, Mexico | Rest of the Americas |
+| --- | --- | --- | --- | --- |
+| **ZR** | **6 ✅** | 16 ✅ | 22 ? | 24 ? |
+| Z5 II, Z6 III | 6 ? | 16 ? | 22 ? | 24 ? |
+| Z8 | 6 ? | 16 ? | 31 ? | 39 ? |
+| Z50 II | 10 ? | 16 ? | 22 ? | 24 ? |
+| Z f, Z9, Z6, Z6 II, Z7, Z7 II, Z50 | 10 ? | no 5 GHz | 22 ? | 24 ? |
+| Z5, Z fc | no 5 GHz | no 5 GHz | 22 ? | 24 ? |
+| Z30 | no 5 GHz | no 5 GHz | no 5 GHz | no 5 GHz |
+
+✅ seen on a real ZR · ? suspected, not confirmed · "no 5 GHz": Nikon does not list it there for that model
+
+**If it says "no 5 GHz"**, you may not get 5 GHz even if you change the value.
+
+**Before you use a number from the table, [check it with the guide](docs/CHECK-YOUR-VALUE.md).** It takes a few minutes and changes nothing.
+
+Some countries are different, such as Ukraine, Georgia, India or Australia. See the [values of each model](docs/TECHNICAL.md#regions-of-each-model).
 
 ## Before you use it
 
@@ -74,23 +90,7 @@ This is the tool's most powerful option. The value is the number that the camera
 
 **How to use it:** check the camera, press **Choose the value by hand**, accept the three warnings and choose a value from the list.
 
-### Suspected values
-
-**Only the two marked ✅ have been seen on a real camera.** The rest are what we suspect after comparing the channels in Nikon's manuals with the list of values.
-
-| Camera | Europe | Asia | USA, Canada, Mexico | Rest of the Americas |
-| --- | --- | --- | --- | --- |
-| **ZR** | **6 ✅** | 16 ✅ | 22 ? | 24 ? |
-| Z5 II, Z6 III | 6 ? | 16 ? | 22 ? | 24 ? |
-| Z8 | 6 ? | 16 ? | 31 ? | 39 ? |
-| Z50 II | 10 ? | 16 ? | 22 ? | 24 ? |
-| Z f, Z9, Z6, Z6 II, Z7, Z7 II, Z50 | 10 ? | no 5 GHz | 22 ? | 24 ? |
-| Z5, Z fc | no 5 GHz | no 5 GHz | 22 ? | 24 ? |
-| Z30 | no 5 GHz | no 5 GHz | no 5 GHz | no 5 GHz |
-
-✅ seen on a real ZR · ? suspected, not confirmed · "no 5 GHz": Nikon does not list it there for that model
-
-Some countries are different, such as Ukraine, Georgia, India or Australia. See the [values of each model](docs/TECHNICAL.md#regions-of-each-model).
+**Which one do I need?** Look for your model in the [suspected values](#suspected-values).
 
 ### Check it before you change it
 
