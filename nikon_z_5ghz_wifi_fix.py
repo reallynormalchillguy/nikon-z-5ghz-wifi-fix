@@ -29,7 +29,7 @@ import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 
-__version__ = "0.3.3b1"
+__version__ = "0.3.4b1"
 PROJECT = "https://github.com/reallynormalchillguy/nikon-z-5ghz-wifi-fix"
 FOLDER = Path.home() / ".nikon-z-5ghz-wifi-fix"
 NZLANG = "1.1.3"  # exact on purpose: we use internal functions of this version
@@ -468,7 +468,7 @@ EN = {
     "writing": "Changing the Wi-Fi region…",
     "writing_body": "Do not unplug the cable or switch the camera off.",
     "row_camera": "Your camera now",
-    "row_new": "With the region you choose",
+    "row_new": "With this region",
     "band_low": "2.4 GHz channels",
     "band_high": "5 GHz channels",
     "undecoded": "This camera's Wi-Fi value is not decoded yet",
@@ -550,7 +550,7 @@ ES = {
     "writing": "Cambiando la región Wi-Fi…",
     "writing_body": "No desconectes el cable ni apagues la cámara.",
     "row_camera": "Tu cámara ahora",
-    "row_new": "Con la región que elijas",
+    "row_new": "Con esta región",
     "band_low": "Canales de 2,4 GHz",
     "band_high": "Canales de 5 GHz",
     "undecoded": "El valor Wi-Fi de esta cámara aún no está descifrado",
@@ -843,13 +843,17 @@ class App:
             ).pack(side="right", padx=(self.px(16), 0))
 
     def channel_table(self, status, two_rows=False):
-        """Writes the channels. With two rows, returns a function to preview an index."""
+        """Writes the channels. With two rows, returns a function to preview an index.
+
+        The second row stays hidden until that function is called with an index.
+        """
         if status.rules is None:
             self.label(self.t("undecoded"), "strong", pady=(20, 6))
             return None
         paper, ink = self.color["paper"], self.color["ink"]
         table = self.tk.Frame(self.page, bg=paper)
         table.pack(fill="x", pady=(self.px(20), 0))
+        table.columnconfigure(0, minsize=self.px(150))  # columns stay put
 
         def cell(row, column, text, font, color):
             item = self.tk.Label(
@@ -868,17 +872,24 @@ class App:
         cell(1, 2, high or self.t("none"), "strong", ink)
         if not two_rows:
             return None
-        cell(2, 0, self.t("row_new"), "body", ink)
+        new_name = cell(2, 0, self.t("row_new"), "body", ink)
         new_low = cell(2, 1, "", "strong", self.color["signal"])
         new_high = cell(2, 2, "", "strong", self.color["signal"])
-        line = self.tk.Frame(self.page, bg=paper)
-        line.pack(fill="x", pady=(self.px(8), 0))
+        new_row = (new_name, new_low, new_high)
+        line = self.tk.Frame(table, bg=paper)
         gained, lost = (
             self.tk.Label(line, font=self.fonts["strong"], fg=color, bg=paper, bd=0, padx=0)
             for color in (self.color["signal"], self.color["warn"])
         )
 
         def preview(index):
+            for item in (*new_row, line):
+                item.grid_remove()
+            if index is None:
+                return
+            for item in new_row:
+                item.grid()
+            line.grid(row=3, column=0, columnspan=3, sticky="w", pady=(self.px(2), 0))
             low, high = rules_for(index)
             new_low.configure(text=low)
             new_high.configure(text=high)
@@ -894,6 +905,7 @@ class App:
                 lost.configure(text=self.t("loses", channels=describe(gone)))
                 lost.pack(side="left")
 
+        preview(None)
         return preview
 
     # -- screens --
@@ -944,20 +956,20 @@ class App:
     def choose(self, status):
         self.heading(self.t("choose_title"), self.t("choose_body"))
         current = region_of(status.index)
-        chosen = self.tk.StringVar(self.root, self.choice or current or "")
+        chosen = self.tk.StringVar(self.root, self.choice or "")
         options = self.tk.Frame(self.page, bg=self.color["paper"])
         options.pack(fill="x", pady=(self.px(14), 0))
 
         def update():
-            self.choice = chosen.get()
-            index = REGIONS[self.choice]
-            radios[self.choice].focus_set()
-            preview(index)
-            same = index == status.index
+            """Compare only when a region other than the current one is chosen."""
+            self.choice = chosen.get() or None
+            is_new = self.choice is not None and self.choice != current
+            preview(REGIONS[self.choice] if is_new else None)
             made[0].configure(
-                state="disabled" if same else "normal",
-                bg=self.color["off"] if same else self.color["signal"],
+                state="normal" if is_new else "disabled",
+                bg=self.color["signal" if is_new else "off"],
             )
+            (radios[self.choice] if self.choice else self.page).focus_set()
 
         radios = {}
         for name in REGIONS:
@@ -990,11 +1002,7 @@ class App:
         if status.can_undo:
             items.append((self.t("undo"), lambda: self.show(self.confirm_undo), False))
         made = self.buttons(*items, (self.t("check_again"), self.do_check, False))
-        if chosen.get():
-            update()
-        else:
-            made[0].configure(state="disabled", bg=self.color["off"])
-            radios[next(iter(REGIONS))].focus_set()
+        update()
 
     def confirm(self, region):
         status, target = self.status, REGIONS[region]

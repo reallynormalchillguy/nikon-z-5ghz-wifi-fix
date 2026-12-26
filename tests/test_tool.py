@@ -390,3 +390,26 @@ def test_text_is_readable(theme):
         assert _contrast(theme[name], theme["paper"]) >= 4.5, name
     for name in ("signal", "signal_over"):
         assert _contrast(theme["on_signal"], theme[name]) >= 4.5, name
+
+
+def test_nothing_is_chosen_or_compared_at_first(plug, app):
+    plug(FakeCamera(wifi=6))
+
+    def shown(key):
+        pending = [app.page]
+        while pending:
+            widget = pending.pop()
+            pending += widget.winfo_children()
+            if widget.winfo_class() == "Label" and widget.cget("text") == tool.EN[key]:
+                return bool(widget.winfo_manager())
+        raise AssertionError(key)
+
+    def button():
+        return app.found()[tool.EN["change"]].cget("state")
+
+    app.press("check")
+    assert app.choice is None and not shown("row_new") and button() == "disabled"
+    app.found()[tool.EN["asia"]].invoke()
+    assert shown("row_new") and button() == "normal"
+    app.found()[tool.EN["current"].format(region=tool.EN["europe"])].invoke()
+    assert not shown("row_new") and button() == "disabled"
