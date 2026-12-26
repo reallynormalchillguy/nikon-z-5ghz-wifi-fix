@@ -29,7 +29,7 @@ import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 
-__version__ = "0.3.2b1"
+__version__ = "0.3.3b1"
 PROJECT = "https://github.com/reallynormalchillguy/nikon-z-5ghz-wifi-fix"
 FOLDER = Path.home() / ".nikon-z-5ghz-wifi-fix"
 NZLANG = "1.1.3"  # exact on purpose: we use internal functions of this version
@@ -475,7 +475,6 @@ EN = {
     "adds": "Adds 5 GHz channels {channels}",
     "loses": "Loses 5 GHz channels {channels}",
     "same": "Same 5 GHz channels",
-    "europe_note": "The camera can use 149-165, but most home routers in Europe do not offer them.",
     "none": "none",
     "presumed": "Channels taken from other Nikon models, not confirmed on this one.",
     "details": "Nikon {model}   Firmware {firmware}   Wi-Fi index {index}",
@@ -558,8 +557,6 @@ ES = {
     "adds": "Añade los canales de 5 GHz {channels}",
     "loses": "Pierde los canales de 5 GHz {channels}",
     "same": "Los mismos canales de 5 GHz",
-    "europe_note": "La cámara puede usar 149-165, pero la mayoría de routers domésticos en "
-    "Europa no los ofrecen.",
     "none": "ninguno",
     "presumed": "Canales sacados de otros modelos de Nikon, sin confirmar en este.",
     "details": "Nikon {model}   Firmware {firmware}   Índice Wi-Fi {index}",
@@ -939,6 +936,7 @@ class App:
             ),
             "small",
             self.color["soft"],
+            pady=(8, 0),
         )
         if status.rules and not status.confirmed:
             self.label(self.t("presumed"), "small", self.color["soft"], pady=(2, 0))
@@ -955,7 +953,6 @@ class App:
             index = REGIONS[self.choice]
             radios[self.choice].focus_set()
             preview(index)
-            note.configure(text=self.t("europe_note") if self.choice == "europe" else "")
             same = index == status.index
             made[0].configure(
                 state="disabled" if same else "normal",
@@ -988,7 +985,6 @@ class App:
             option.pack(fill="x")
             radios[name] = option
         preview = self.channel_table(status, two_rows=True)
-        note = self.label("", "small", pady=(8, 8))
         self.camera_details(status)
         items = [(self.t("change"), lambda: self.show(self.confirm, chosen.get()), True)]
         if status.can_undo:
