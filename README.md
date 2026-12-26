@@ -56,7 +56,10 @@ Tested on Windows with a real ZR. Linux and macOS have only been tested with sim
 
 ## Choose the value by hand
 
-This is the tool's most powerful option. The value is the number that the camera stores to know which Wi-Fi channels it can use. For example, 16 allows 5 GHz channels 149-161, and 10 allows 36-64. Instead of choosing a region, you choose that number:
+This is the tool's most powerful option. The value is the number that the camera stores to know which Wi-Fi channels it can use. Instead of choosing a region, you choose that number.
+
+**There is no number that works for every camera.** The right one depends on your model and on where you use it, so do not copy the one from a different model.
+
 
 - **It works on any Nikon Z**, including untested ones and future models.
 - **47 values to choose from**, each with its 2.4 and 5 GHz channels and its maximum width (20, 40 or 80 MHz).
@@ -71,7 +74,7 @@ This is the tool's most powerful option. The value is the number that the camera
 1. Look for [a report](../../issues) from the same model, bought where you use yours and with 5 GHz working. Its `wifi_index` is the best clue.
 2. If there is none, see the [values of each model](docs/TECHNICAL.md#regions-of-each-model). They are deduced from Nikon's manuals, not tested.
 
-> **It is also the riskiest option.** The camera may simply reject the value. But if your model understands the command differently, it could stop working properly and need a repair. Going back uses the same command, so it is not guaranteed. Values from 29 on have only been seen in the Z8.
+> **It is also the riskiest option.** The camera may simply reject the value. But if your model understands the command differently, it could stop working properly and need a repair. Going back uses the same command, so it is not guaranteed. The channels in the list were read from the Z5 and Z8 firmware, and may be different on other models. Values from 29 on have only been seen in the Z8.
 
 ## Help add your camera
 

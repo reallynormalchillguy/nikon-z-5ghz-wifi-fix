@@ -56,7 +56,10 @@ Probada en Windows con una ZR real. En Linux y macOS solo se ha probado con cám
 
 ## Elegir el valor a mano
 
-Es la opción más potente de la herramienta. El valor es el número que guarda la cámara para saber qué canales Wi-Fi puede usar. Por ejemplo, el 16 permite los canales de 5 GHz 149-161, y el 10 permite los 36-64. En lugar de elegir una región, eliges tú ese número:
+Es la opción más potente de la herramienta. El valor es el número que guarda la cámara para saber qué canales Wi-Fi puede usar. En lugar de elegir una región, eliges tú ese número.
+
+**No hay un número que sirva para todas las cámaras.** El correcto depende de tu modelo y de dónde la usas, así que no copies el de un modelo distinto.
+
 
 - **Funciona con cualquier Nikon Z**, también con las que no están probadas y con modelos futuros.
 - **47 valores para elegir**, cada uno con sus canales de 2,4 y 5 GHz y su ancho máximo (20, 40 u 80 MHz).
@@ -71,7 +74,7 @@ Es la opción más potente de la herramienta. El valor es el número que guarda 
 1. Busca [un informe](../../issues) del mismo modelo, comprado donde usas la tuya y con el 5 GHz funcionando. Su `wifi_index` es la mejor pista.
 2. Si no hay ninguno, mira los [valores de cada modelo](docs/TECHNICAL.md#regions-of-each-model) (en inglés). Están deducidos de los manuales de Nikon, no probados.
 
-> **También es la opción más arriesgada.** Puede que la cámara simplemente rechace el valor. Pero si tu modelo entiende la orden de otra forma, podría dejar de funcionar bien y necesitar una reparación. Volver atrás usa esa misma orden, así que no está garantizado. Los valores del 29 en adelante solo se han visto en la Z8.
+> **También es la opción más arriesgada.** Puede que la cámara simplemente rechace el valor. Pero si tu modelo entiende la orden de otra forma, podría dejar de funcionar bien y necesitar una reparación. Volver atrás usa esa misma orden, así que no está garantizado. Los canales de la lista se leyeron en el firmware de la Z5 y la Z8, y en otros modelos podrían ser distintos. Los valores del 29 en adelante solo se han visto en la Z8.
 
 ## Ayuda a añadir tu cámara
 
