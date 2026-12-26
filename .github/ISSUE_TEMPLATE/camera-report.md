@@ -19,4 +19,4 @@ bought in:
 
 **Router's 5 GHz channel, if you know it:**
 
-**Did you use `fix`?** If so, does it still work after switching the camera off and on, and can you transfer files?
+**Did you change the region with this tool?** If so, does it still work after switching the camera off and on, and can you transfer files?

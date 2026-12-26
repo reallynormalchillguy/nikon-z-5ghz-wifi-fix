@@ -41,7 +41,7 @@ Each order is a list of five numbers (the order and four parameters) inside a ve
 |---|---|---|
 | `0xF001` / `0xF002` | Enter / leave service mode | Yes |
 | `0xF006` | Read `[region, Wi-Fi index]` | Yes |
-| `0xF005` | Set the Wi-Fi index (first parameter) | Only in `fix` and `restore` |
+| `0xF005` | Set the Wi-Fi index (first parameter) | Only to change the region or go back |
 | `0xF004` | Set region and Wi-Fi index, **and reset other settings** | **Never** |
 
 ## Safety rules in the code

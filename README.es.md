@@ -6,6 +6,8 @@
 
 > **Beta. El arreglo se ha probado en una sola cámara: una Nikon ZR con firmware V2.00.** En los demás modelos, la herramienta solo lee.
 
+![La herramienta muestra que la cámara y los routers europeos no comparten ningún canal de 5 GHz](docs/window-es.png)
+
 ## El problema
 
 Las Nikon Z guardan una **región Wi-Fi** que decide qué canales puede usar la cámara.
@@ -13,7 +15,7 @@ Las Nikon Z guardan una **región Wi-Fi** que decide qué canales puede usar la 
 | | Canales de 5 GHz |
 |---|---|
 | ZR vendida en Asia | 149-161 |
-| Muchos routers domésticos europeos | 36-64 y 100-128 |
+| Routers domésticos en Europa | 36-64 y 100-140 |
 
 No hay ningún canal en común, así que la cámara nunca muestra la red. No está rota, y cambiar la contraseña del Wi-Fi no sirve.
 
@@ -47,45 +49,28 @@ En la ZR, esta herramienta cambia la región Wi-Fi de la regla asiática a la qu
 - **Solo para usar en Europa.** La lista europea de Nikon para la ZR excluye Armenia, Azerbaiyán y Georgia. En otras regiones, esos canales pueden no estar permitidos.
 - **Prueba antes tu red.** Pon el 5 GHz del router en un canal fijo entre 36 y 48.
 
-## Instalación
+## Cómo se usa
 
-Necesitas [Python 3.10 o posterior](https://www.python.org/downloads/).
+Es un solo archivo, con ventana y botones. Sin comandos.
 
-```
-pip install https://github.com/reallynormalchillguy/nikon-z-5ghz-wifi-fix/archive/refs/heads/main.zip
-```
+1. **Instala [Python](https://www.python.org/downloads/)** 3.10 o posterior, si no lo tienes.
+2. **Descarga** [`nikon_z_5ghz_wifi_fix.py`](nikon_z_5ghz_wifi_fix.py): ábrelo y pulsa el botón de descarga ("Download raw file").
+3. **Conecta una sola cámara** por USB, enciéndela y cierra NX Studio y programas parecidos.
+4. **Haz doble clic en el archivo** y pulsa **Comprobar cámara**. Comprobar nunca cambia nada.
 
-En Windows usa el controlador normal de la cámara, sin Zadig. En Linux y macOS usa libusb. **Solo se ha probado con una cámara real en Windows.**
+La primera vez pide descargar un componente pequeño, [nzlang](https://github.com/loglux/NikonZLanguageUnlock), en una carpeta propia.
 
-## Uso
+Si tu cámara tiene el problema ya probado, aparece el botón **Cambiar a la región europea**. Carga antes la batería. Después, apaga la cámara, enciéndela y busca tu red de 5 GHz.
 
-Conecta **una sola** cámara por USB, enciéndela y cierra NX Studio y programas parecidos.
+**Para deshacerlo**, comprueba la cámara otra vez y pulsa **Volver a la región original**. Solo funciona en el ordenador con el que se hizo el cambio, porque el valor original se guarda ahí, en la carpeta `.nikon-z-5ghz-wifi-fix` de tu usuario.
 
-**1. Comprobar. Nunca escribe nada.**
-```
-nikon-z-5ghz-wifi-fix
-```
+**Si la herramienta avisa de un fallo durante el cambio, no lo repitas.** Abre un issue con el texto completo.
 
-**2. Arreglar, solo si el paso 1 te lo indica.** Carga antes la batería. Tendrás que escribir `CAMBIAR` para confirmar.
-```
-nikon-z-5ghz-wifi-fix fix
-```
-
-**3. Apaga la cámara, enciéndela**, repite el paso 1 y busca tu red de 5 GHz.
-
-**Para deshacerlo:**
-```
-nikon-z-5ghz-wifi-fix restore
-```
-El valor original se guarda en la carpeta `.nikon-z-5ghz-wifi-fix` de tu usuario. Solo se puede deshacer en el ordenador con el que se hizo el cambio.
-
-Si no encuentra el comando, usa `python -m nikon_z_5ghz_wifi_fix`. Añade `--lang es` o `--lang en` para elegir idioma.
-
-**Si sale un error durante el arreglo, no lo repitas.** Abre un issue con el texto completo.
+En Windows usa el controlador normal de la cámara, sin Zadig. En Linux y macOS usa libusb. **El método se probó con una cámara real en Windows; esta ventana solo se ha probado con cámaras simuladas.**
 
 ## Ayuda a añadir tu cámara
 
-El informe más útil es el de alguien que **compró la cámara en Europa y tiene el 5 GHz funcionando**: muestra el valor que Nikon pone de fábrica. Ejecuta el paso 1 y [abre un informe de cámara](../../issues/new?template=camera-report.md). No lleva número de serie. Más detalles en [CONTRIBUTING.md](CONTRIBUTING.md) (en inglés).
+El informe más útil es el de alguien que **compró la cámara en Europa y tiene el 5 GHz funcionando**: muestra el valor que Nikon pone de fábrica. Comprueba tu cámara, pulsa **Copiar informe** y [abre un informe de cámara](../../issues/new?template=camera-report.md). No lleva número de serie. Más detalles en [CONTRIBUTING.md](CONTRIBUTING.md) (en inglés).
 
 ## Cómo funciona
 
