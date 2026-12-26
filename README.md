@@ -4,7 +4,7 @@
 
 Your imported Nikon Z sees 2.4 GHz networks but never your 5 GHz one? This tool shows which Wi-Fi channels the camera may use, and lets you change its Wi-Fi region to the place where you use it. Over USB, without touching the firmware.
 
-> **Beta, with no guarantee.** So far it has changed the region of one camera: a Nikon ZR with firmware V2.00, from Asia to Europe. On cameras that have not been tested it does not offer regions, but you can choose the value by hand if you have looked into it. See [the table](#cameras).
+> **Beta, with no guarantee.** So far it has changed the region of one camera: a Nikon ZR with firmware V2.00, from Asia to Europe. It now finds 5 GHz networks and transfers files over them, and going back to the original region works too. On cameras that have not been tested it does not offer regions, but you can choose the value by hand if you have looked into it. See [the table](#cameras).
 
 ![The tool comparing the camera's channels now with those of the region chosen](docs/window-en.png)
 
@@ -41,7 +41,7 @@ These are the channels the **camera** may use. Your router may offer fewer: in E
 
 | Camera | Firmware | 5 GHz according to Nikon | Read | Change region |
 |---|---|---|---|---|
-| **ZR** | V2.00 | [Depends on the region](https://onlinemanual.nikonimglib.com/zr/en/15-15.html) | ✅ Tested | ✅ **Tested from Asia to Europe** (1 camera). Other regions: ⚠️ |
+| **ZR** | V2.00 | [Depends on the region](https://onlinemanual.nikonimglib.com/zr/en/15-15.html) | ✅ Tested | ✅ **Tested from Asia to Europe, and going back** (1 camera). Other regions: ⚠️ |
 | ZR | other | Depends on the region | ⚠️ Not tested | 🔎 By hand only |
 | Z5 II | any | [Depends on the region](https://onlinemanual.nikonimglib.com/z5II/en/compliance_information_385.html) | ⚠️ Not tested | 🔎 By hand only |
 | Z6 III | any | [Depends on the region](https://onlinemanual.nikonimglib.com/z6III/en/bluetooth_and_wi-fi_403.html) | ⚠️ Not tested | 🔎 By hand only |

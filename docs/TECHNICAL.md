@@ -11,6 +11,8 @@
 **Seen on a real ZR, V2.00**
 - `0xF006` returned region 7, index 16. A router limited to channel 128 was not listed at 5 GHz.
 - After `0xF005` with 6, the index read 6 and the 5 GHz network was found.
+- Files are transferred over 5 GHz, as reported by its owner using the OpenZCine app.
+- Going back to the original region with this tool works, as reported by its owner.
 
 **Assumed, not proven**
 - Only the Z5 and Z8 firmware has been analysed. The table and `0xF005` are taken to be the same in the other models. The ZR behaves that way.
