@@ -2,10 +2,10 @@
 """Fix 5 GHz Wi-Fi on imported Nikon Z cameras. Double-click to open.
 
 Shows which Wi-Fi channels the camera may use, and changes its Wi-Fi region to
-the place where you use it. Checking only reads. Cameras on which nobody has
-tried the change yet can be changed too, after a clear warning. If there is no
-list of regions for a camera, its owner can choose the value by hand. No
-firmware is modified.
+the place where you use it. Checking only reads. Regions are offered only
+for cameras on which the change has been tested. On the others, owners who have
+looked into it can choose the value by hand, after three warnings. No firmware
+is modified.
 
 Needs Python 3.10+. The first time, it offers to download its USB component,
 nzlang by Vladislav Sorokin (MIT), into its own folder.
@@ -31,8 +31,9 @@ import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 
-__version__ = "0.5.0b1"
+__version__ = "0.6.0b1"
 PROJECT = "https://github.com/reallynormalchillguy/nikon-z-5ghz-wifi-fix"
+VALUES = f"{PROJECT}/blob/main/docs/TECHNICAL.md#regions-of-each-model"
 FOLDER = Path.home() / ".nikon-z-5ghz-wifi-fix"
 NZLANG = "1.1.3"  # exact on purpose: we use internal functions of this version
 MIN_BATTERY = 30
@@ -46,39 +47,11 @@ TESTED = {("ZR", "2.00")}
 # Changes that somebody has actually made on a real camera: model, firmware, new index.
 TRIED = {("ZR", "2.00", 6)}
 
-# The regions in Nikon's manual for each model, and the Wi-Fi index with those channels.
-# They differ: "Europe" is 6 on a ZR and 10 on a Z f. Never copy them between models.
-# Models that are missing here are only read. Sources in docs/TECHNICAL.md.
-_ZR = {"europe": 6, "asia": 16, "north_america": 22, "americas": 24, "georgia": 10}
-_ZF = {"europe_only": 10, "asia_africa_oceania": 7, "usa": 22, "americas": 24, "georgia_only": 16}
-_Z5 = {"all_but_americas": 7, "usa": 22, "americas": 24}
+# The regions in Nikon's manual for each tested model, and the Wi-Fi index with those
+# channels. "Europe" is not the same index on every model: never copy them between
+# models. docs/TECHNICAL.md has what is known about the others.
 REGIONS = {
-    "ZR": _ZR,
-    "Z5II": _ZR,
-    "Z6III": {"europe": 6, "asia": 16, "north_america": 22, "americas": 24, "ukraine": 10},
-    "Z50II": {
-        "europe_north_africa": 10,
-        "asia": 16,
-        "india": 6,
-        "north_america": 22,
-        "americas": 24,
-    },
-    "Z8": {
-        "europe_turkey_israel": 6,
-        "asia_z8": 16,
-        "usa": 31,
-        "americas": 39,
-        "australia": 22,
-        "ukraine_russia": 10,
-        "india": 25,
-        "africa_z8": 7,
-    },
-    "ZF": _ZF,
-    "Z9": _ZF,
-    "Z6II": _ZF,
-    "Z7II": _ZF,
-    "Z5": _Z5,
-    "ZFC": _Z5,
+    "ZR": {"europe": 6, "asia": 16, "north_america": 22, "americas": 24, "georgia": 10},
 }
 
 # Firmware in which the table below was read directly.
@@ -408,16 +381,6 @@ class Status:
         return region_of(self.model, self.index)
 
     @property
-    def writable(self) -> bool:
-        """Can the tool suggest regions? If not, the value can still be chosen by hand.
-
-        The value the camera had at first must be one that Nikon's manual explains.
-        If it is not, the list of regions may not apply to this camera.
-        """
-        first = self.index if self.original is None else self.original
-        return self.rules is not None and region_of(self.model, first) is not None
-
-    @property
     def confirmed(self) -> bool:
         """Is the channel table backed by this exact model and firmware?"""
         return (self.model, self.firmware) in TESTED | ANALYSED
@@ -482,8 +445,8 @@ def change(target: int | None, by_hand: bool = False) -> tuple[str, str]:
 
     def work(camera, model, firmware):
         status, path = _read_status(camera, model, firmware)
-        if target is not None and not by_hand and not status.writable:
-            raise Problem("no_regions")
+        if target is not None and not by_hand and not status.tested:
+            raise Problem("not_tested")
         if path is None:
             raise Problem("no_serial")
         if target is None:
@@ -560,29 +523,25 @@ EN = {
     "north_america": "USA, Canada, Mexico, Australia, New Zealand",
     "americas": "Rest of the Americas",
     "georgia": "Georgia, Azerbaijan, Algeria, Egypt, Morocco",
-    "ukraine": "Ukraine, Algeria, Egypt, Morocco",
-    "europe_north_africa": "Europe, UK, Turkey, Israel, Algeria, Egypt, Morocco",
-    "india": "India",
-    "europe_only": "Europe",
-    "asia_africa_oceania": "Asia, Africa, Oceania",
-    "usa": "USA, Canada, Mexico",
-    "georgia_only": "Georgia",
-    "all_but_americas": "Europe, Asia, Africa, Oceania",
-    "europe_turkey_israel": "Europe, UK, Turkey, Israel",
-    "ukraine_russia": "Ukraine, Russia, Belarus, Kazakhstan",
-    "australia": "Australia, New Zealand, Fiji",
-    "asia_z8": "Asia, except India, Taiwan, Pakistan, Bangladesh",
-    "africa_z8": "Africa, Middle East, Taiwan, Pakistan, Bangladesh",
     "current": "{region} (now)",
-    "untested": "Not tested on this camera yet. You can try it at your own risk.",
     "change": "Change region",
-    "no_list_title": "No list of regions for this camera",
-    "no_list_body": "The tool does not know which value belongs to each region on it. If you have "
-    "found out, you can choose the value by hand. You can also help by posting its report on "
-    "GitHub. The report has no serial number.",
+    "untested_title": "This camera has not been tested",
+    "untested_body": "That is why the tool does not change its region. If you have looked into which "
+    "value your camera needs, you can choose it yourself.\n"
+    "You can also help by posting its report on GitHub. It has no serial number.",
     "by_hand": "Choose the value by hand",
+    "gate_title": "Before you choose a value by hand",
+    "gate_body": "Read the three warnings and tick them to continue.",
+    "gate_1": "It can go wrong. The camera could lose its Wi-Fi, stop working properly or need a "
+    "repair, and the warranty may not cover it.",
+    "gate_2": "I have looked into which value my camera needs, and its channels are allowed where I "
+    "use it. The tool cannot check that for me.",
+    "gate_3": "If the camera stops switching on or answering over USB, I will not be able to go back "
+    "to the original value.",
+    "continue": "Continue",
+    "values_link": "See what is known about each model",
     "by_hand_title": "Choose the value by hand",
-    "by_hand_body": "Only if you have found out which value your camera needs. The best clue is the "
+    "by_hand_body": "The best clue is the "
     "report of another camera of the same model, sold where you use yours.",
     "by_hand_note": "Values with the same channels differ in their maximum channel width. From 29 on, "
     "they have only been seen in the Z8.",
@@ -601,16 +560,9 @@ EN = {
     "It changes one internal setting and may affect your warranty.\n"
     "Use only channels that are allowed where you are.\n"
     "Charge the battery, and leave the cable alone until it finishes.",
-    "confirm_untested": "Nobody has tried this on a Nikon {model} with firmware {firmware}. The camera "
-    "may reject the change. If it understands the command differently, it could "
-    "stop working properly and need a repair.",
     "confirm_value": "New value: {index}   5 GHz channels: {channels}",
-    "confirm_by_hand": "You have chosen this value by hand, and the tool does not know whether it is "
-    "right for a Nikon {model}. The camera may reject it, lose its Wi-Fi or, at worst, stop working "
-    "properly and need a repair.",
-    "accept_by_hand": "I have looked into this value and accept the risk",
+    "confirm_value_body": "Charge the battery, and leave the cable alone until it finishes.",
     "accept": "I use the camera in this region and accept the risk",
-    "accept_untested": "I use it in this region, and I want to try even though it is not tested",
     "undo_title": "Go back to the original region?",
     "undo_body": "The camera will return to the value it had before you first used this tool. Leave "
     "the cable alone until it finishes.",
@@ -628,7 +580,7 @@ EN = {
     "to wake it.",
     "many_cameras": "More than one Nikon is connected. Leave only one.",
     "unknown_model": "'{model}' is not a Nikon Z, so the tool has done nothing.",
-    "no_regions": "There is no list of regions for this camera.",
+    "not_tested": "The region change has not been tested on this camera.",
     "not_expected": "The camera's Wi-Fi index is {index}, so this change does not apply.",
     "no_serial": "The camera hides its serial number, so its original value cannot be saved safely.",
     "no_backup": "There is no valid copy of this camera's original value on this computer.",
@@ -675,29 +627,25 @@ ES = {
     "north_america": "EE. UU., Canadá, México, Australia, Nueva Zelanda",
     "americas": "Resto de América",
     "georgia": "Georgia, Azerbaiyán, Argelia, Egipto, Marruecos",
-    "ukraine": "Ucrania, Argelia, Egipto, Marruecos",
-    "europe_north_africa": "Europa, Reino Unido, Turquía, Israel, Argelia, Egipto, Marruecos",
-    "india": "India",
-    "europe_only": "Europa",
-    "asia_africa_oceania": "Asia, África, Oceanía",
-    "usa": "EE. UU., Canadá, México",
-    "georgia_only": "Georgia",
-    "all_but_americas": "Europa, Asia, África, Oceanía",
-    "europe_turkey_israel": "Europa, Reino Unido, Turquía, Israel",
-    "ukraine_russia": "Ucrania, Rusia, Bielorrusia, Kazajistán",
-    "australia": "Australia, Nueva Zelanda, Fiyi",
-    "asia_z8": "Asia, menos India, Taiwán, Pakistán, Bangladés",
-    "africa_z8": "África, Oriente Medio, Taiwán, Pakistán, Bangladés",
     "current": "{region} (ahora)",
-    "untested": "Sin probar todavía en esta cámara. Puedes intentarlo bajo tu responsabilidad.",
     "change": "Cambiar región",
-    "no_list_title": "No hay lista de regiones para esta cámara",
-    "no_list_body": "La herramienta no sabe qué valor corresponde a cada región en ella. Si lo has "
-    "averiguado, puedes elegir el valor a mano. También puedes ayudar publicando su informe en "
-    "GitHub. El informe no lleva número de serie.",
+    "untested_title": "Esta cámara no está probada",
+    "untested_body": "Por eso la herramienta no le cambia la región. Si has investigado cuál es el "
+    "valor de tu cámara, puedes ponerlo tú mismo.\n"
+    "También puedes ayudar publicando su informe en GitHub. No lleva número de serie.",
     "by_hand": "Elegir el valor a mano",
+    "gate_title": "Antes de elegir un valor a mano",
+    "gate_body": "Lee los tres avisos y márcalos para continuar.",
+    "gate_1": "Puede salir mal. La cámara podría quedarse sin Wi-Fi, dejar de funcionar bien o "
+    "necesitar una reparación, y puede que la garantía no la cubra.",
+    "gate_2": "He investigado qué valor necesita mi cámara, y sus canales están permitidos donde la "
+    "uso. La herramienta no puede comprobarlo por mí.",
+    "gate_3": "Si la cámara deja de encenderse o de responder por USB, no podré volver al valor "
+    "original.",
+    "continue": "Continuar",
+    "values_link": "Ver lo que se sabe de cada modelo",
     "by_hand_title": "Elegir el valor a mano",
-    "by_hand_body": "Solo si has averiguado qué valor necesita tu cámara. La mejor pista es el "
+    "by_hand_body": "La mejor pista es el "
     "informe de otra cámara del mismo modelo, vendida donde tú usas la tuya.",
     "by_hand_note": "Los valores con los mismos canales se diferencian en el ancho de canal máximo. "
     "Del 29 en adelante solo se han visto en la Z8.",
@@ -716,16 +664,9 @@ ES = {
     "Cambia un ajuste interno y puede afectar a la garantía.\n"
     "Usa solo canales permitidos donde estás.\n"
     "Carga la batería y no toques el cable hasta que termine.",
-    "confirm_untested": "Nadie ha probado esto en una Nikon {model} con firmware {firmware}. Puede que "
-    "la cámara rechace el cambio. Si entiende la orden de otra forma, podría "
-    "dejar de funcionar bien y necesitar una reparación.",
     "confirm_value": "Valor nuevo: {index}   Canales de 5 GHz: {channels}",
-    "confirm_by_hand": "Has elegido este valor a mano, y la herramienta no sabe si es el correcto para "
-    "una Nikon {model}. La cámara puede rechazarlo, quedarse sin Wi-Fi o, en el peor caso, dejar de "
-    "funcionar bien y necesitar una reparación.",
-    "accept_by_hand": "He investigado este valor y acepto el riesgo",
+    "confirm_value_body": "Carga la batería y no toques el cable hasta que termine.",
     "accept": "Uso la cámara en esta región y acepto el riesgo",
-    "accept_untested": "La uso en esta región y quiero probar aunque no esté comprobado",
     "undo_title": "¿Volver a la región original?",
     "undo_body": "La cámara recuperará el valor que tenía antes de usar esta herramienta por primera "
     "vez. No toques el cable hasta que termine.",
@@ -743,7 +684,7 @@ ES = {
     "disparador a medias para despertarla.",
     "many_cameras": "Hay más de una Nikon conectada. Deja solo una.",
     "unknown_model": "'{model}' no es una Nikon Z, así que la herramienta no ha hecho nada.",
-    "no_regions": "No hay lista de regiones para esta cámara.",
+    "not_tested": "El cambio de región no se ha probado en esta cámara.",
     "not_expected": "El índice Wi-Fi de la cámara es {index}, así que este cambio no procede.",
     "no_serial": "La cámara oculta su número de serie y no se puede guardar su valor original con "
     "seguridad.",
@@ -951,6 +892,45 @@ class App:
         made[0].focus_set()
         return made
 
+    def accept_buttons(self, texts, action, back):
+        """The main button stays off until every box is ticked."""
+        ticks = [self.tk.BooleanVar(self.root, False) for _ in texts]
+
+        def toggle():
+            ready = all(tick.get() for tick in ticks)
+            made[0].configure(
+                state="normal" if ready else "disabled",
+                bg=self.color["signal" if ready else "off"],
+            )
+
+        boxes = []
+        for number, (text, tick) in enumerate(zip(texts, ticks)):  # noqa: B905
+            box = self.tk.Checkbutton(
+                self.page,
+                text=text,
+                variable=tick,
+                command=toggle,
+                anchor="w",
+                justify="left",
+                wraplength=self.px(self.WIDTH - 40),
+                font=self.fonts["strong"],
+                fg=self.color["ink"],
+                bg=self.color["paper"],
+                activebackground=self.color["paper"],
+                selectcolor=self.color["paper"],
+                activeforeground=self.color["ink"],
+                highlightthickness=2,
+                highlightbackground=self.color["paper"],
+                highlightcolor=self.color["ink"],
+                bd=0,
+                cursor="hand2",
+            )
+            box.pack(fill="x", pady=(self.px(10 if number else 20), 0))
+            boxes.append(box)
+        made = self.buttons((*action, True), (self.t("back"), back, False))
+        toggle()
+        boxes[0].focus_set()
+
     def links(self, *items):
         """A second row, for less common actions. Each item is (text, command)."""
         row = self.tk.Frame(self.page, bg=self.color["paper"])
@@ -1082,10 +1062,10 @@ class App:
             self.label(self.t(body_key), pady=(10, 0))
 
     def result(self, status):
-        if status.writable:
+        if status.tested:
             self.choose(status)
         else:
-            self.heading(self.t("no_list_title"), self.t("no_list_body"))
+            self.heading(self.t("untested_title"), self.t("untested_body"))
             self.channel_table(status)
             self.camera_details(status)
             items = [(self.t("copy"), lambda: self.copy(status, made[0]), True)]
@@ -1093,7 +1073,7 @@ class App:
                 items.append((self.t("undo"), lambda: self.show(self.confirm_undo), False))
             made = self.buttons(*items, (self.t("check_again"), self.do_check, False))
             self.links(
-                (self.t("by_hand"), lambda: self.show(self.by_hand, status)),
+                (self.t("by_hand"), lambda: self.show(self.gate, status)),
                 (
                     self.t("open_github"),
                     lambda: webbrowser.open(f"{PROJECT}/issues/new?template=camera-report.md"),
@@ -1161,17 +1141,24 @@ class App:
             radios[name] = option
         preview = self.channel_table(status, second_row="row_new")
         self.camera_details(status)
-        if not status.tested:
-            self.label(self.t("untested"), "strong", self.color["warn"], pady=(12, 0))
         items = [(self.t("change"), lambda: self.show(self.confirm, chosen.get()), True)]
         if status.can_undo:
             items.append((self.t("undo"), lambda: self.show(self.confirm_undo), False))
         made = self.buttons(*items, (self.t("check_again"), self.do_check, False))
         links = self.links(
-            (self.t("by_hand"), lambda: self.show(self.by_hand, status)),
+            (self.t("by_hand"), lambda: self.show(self.gate, status)),
             (self.t("copy"), lambda: self.copy(status, links[1])),
         )
         update()
+
+    def gate(self, status):
+        self.heading(self.t("gate_title"), self.t("gate_body"))
+        self.accept_buttons(
+            [self.t("gate_1"), self.t("gate_2"), self.t("gate_3")],
+            (self.t("continue"), lambda: self.show(self.by_hand, status)),
+            lambda: self.show(self.result, status),
+        )
+        self.footer()
 
     def by_hand(self, status):
         self.heading(self.t("by_hand_title"), self.t("by_hand_body"))
@@ -1205,10 +1192,11 @@ class App:
         bar.pack(side="right", fill="y")
         values.pack(side="left", fill="x", expand=True)
         self.label(self.t("by_hand_note"), "small", self.color["soft"], pady=(6, 0))
+        self.links((self.t("values_link"), lambda: webbrowser.open(VALUES)))
         preview = self.channel_table(status, second_row="row_value")
         self.camera_details(status)
         made = self.buttons(
-            (self.t("change_value"), lambda: self.show(self.confirm, None, self.value), True),
+            (self.t("change_value"), lambda: self.show(self.confirm_value, self.value), True),
             (self.t("back"), lambda: self.show(self.result, status), False),
         )
 
@@ -1232,72 +1220,34 @@ class App:
         values.focus_set()
         self.footer()
 
-    def confirm(self, region, value=None):
-        """Either a region of the list, or a value chosen by hand."""
-        status, by_hand = self.status, region is None
-        target = value if by_hand else REGIONS[status.model][region]
+    def confirm_value(self, value):
+        """The warnings were accepted before choosing the value."""
+        channels = rules_for(value)[1] or self.t("none")
         self.label(self.t("confirm_title"), "title")
-        if by_hand:
-            channels = rules_for(value)[1] or self.t("none")
-            title = self.t("confirm_value", index=value, channels=channels)
-        else:
-            title = self.t("confirm_region", region=self.t(region))
-        self.label(title, "strong", pady=(10, 4))
+        text = self.t("confirm_value", index=value, channels=channels)
+        self.label(text, "strong", pady=(10, 4))
+        self.label(self.t("confirm_value_body"), pady=(4, 0))
+        made = self.buttons(
+            (self.t("change_value"), lambda: self.do_change(value, True), True),
+            (self.t("back"), lambda: self.show(self.by_hand, self.status), False),
+        )
+        made[1].focus_set()
+        self.footer()
+
+    def confirm(self, region):
+        status = self.status
+        target = REGIONS[status.model][region]
+        self.label(self.t("confirm_title"), "title")
+        self.label(self.t("confirm_region", region=self.t(region)), "strong", pady=(10, 4))
         for line in self.t("confirm_body").split("\n"):
             self.label(line, pady=(4, 0))
-        warning, accept = None, "accept" if status.tested else "accept_untested"
-        if by_hand:
-            warning = self.t("confirm_by_hand", model=model_name(status.model))
-            accept = "accept_by_hand"
-        elif not status.tested:
-            warning = self.t(
-                "confirm_untested", model=model_name(status.model), firmware=status.firmware or "?"
-            )
-        elif (status.model, status.firmware, target) not in TRIED:
-            warning = self.t("confirm_untried")
-        if warning:
-            self.label(warning, "strong", self.color["warn"], pady=(12, 0))
-        agreed = self.tk.BooleanVar(self.root, False)
-
-        def toggle():
-            made[0].configure(
-                state="normal" if agreed.get() else "disabled",
-                bg=self.color["signal"] if agreed.get() else self.color["off"],
-            )
-
-        box = self.tk.Checkbutton(
-            self.page,
-            text=self.t(accept),
-            variable=agreed,
-            command=toggle,
-            anchor="w",
-            font=self.fonts["strong"],
-            fg=self.color["ink"],
-            bg=self.color["paper"],
-            activebackground=self.color["paper"],
-            selectcolor=self.color["paper"],
-            activeforeground=self.color["ink"],
-            highlightthickness=2,
-            highlightbackground=self.color["paper"],
-            highlightcolor=self.color["ink"],
-            bd=0,
-            cursor="hand2",
+        if (status.model, status.firmware, target) not in TRIED:
+            self.label(self.t("confirm_untried"), "strong", self.color["warn"], pady=(12, 0))
+        self.accept_buttons(
+            [self.t("accept")],
+            (self.t("change"), lambda: self.do_change(target)),
+            lambda: self.show(self.result, status),
         )
-        box.pack(fill="x", pady=(self.px(20), 0))
-        made = self.buttons(
-            (
-                self.t("change_value" if by_hand else "change"),
-                lambda: self.do_change(target, by_hand),
-                True,
-            ),
-            (
-                self.t("back"),
-                lambda: self.show(self.by_hand if by_hand else self.result, status),
-                False,
-            ),
-        )
-        toggle()
-        box.focus_set()
         self.footer()
 
     def confirm_undo(self):

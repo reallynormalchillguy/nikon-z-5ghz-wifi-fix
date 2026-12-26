@@ -117,46 +117,18 @@ ALL = "36-64, 100-140, 149-165"
 USA = "36-64, 100-116, 132-140, 149-165"
 
 
-@pytest.mark.parametrize(
-    "models,expected",
-    [
-        (
-            "ZR Z5II",
-            ["1-13 " + ALL, "1-11 149-161", "1-11 " + USA, "1-11 36-64, 149-161", "1-11 36-64"],
-        ),
-        (
-            "Z6III",
-            ["1-13 " + ALL, "1-11 149-161", "1-11 " + USA, "1-11 36-64, 149-161", "1-11 36-64"],
-        ),
-        (
-            "Z50II",
-            ["1-11 36-64", "1-11 149-161", "1-13 " + ALL, "1-11 " + USA, "1-11 36-64, 149-161"],
-        ),
-        (
-            "ZF Z9 Z6II Z7II",
-            ["1-11 36-64", "1-11 ", "1-11 " + USA, "1-11 36-64, 149-161", "1-11 149-161"],
-        ),
-        ("Z5 ZFC", ["1-11 ", "1-11 " + USA, "1-11 36-64, 149-161"]),
-        (
-            "Z8",
-            [
-                "1-13 " + ALL,
-                "1-11 149-161",
-                "1-11 36-48, 100-116, 132-140, 149-165",
-                "1-11 36-48, 149-161",
-                "1-11 " + USA,
-                "1-11 36-64",
-                "1-13 36-64, 149-165",
-                "1-11 ",
-            ],
-        ),
-    ],
-)
-def test_regions_match_the_channels_in_each_manual(models, expected):
-    for model in models.split():
-        assert [" ".join(tool.rules_for(i)) for i in tool.REGIONS[model].values()] == expected, (
-            model
-        )
+def test_only_tested_cameras_have_regions():
+    assert set(tool.REGIONS) == {model for model, _ in tool.TESTED}
+
+
+def test_regions_match_the_channels_in_the_zr_manual():
+    assert [" ".join(tool.rules_for(i)) for i in tool.REGIONS["ZR"].values()] == [
+        "1-13 " + ALL,
+        "1-11 149-161",
+        "1-11 " + USA,
+        "1-11 36-64, 149-161",
+        "1-11 36-64",
+    ]
 
 
 def test_every_region_has_a_name_and_different_channels():
@@ -169,7 +141,7 @@ def test_every_region_has_a_name_and_different_channels():
 
 def test_a_narrower_variant_counts_as_the_same_region():
     assert tool.region_of("ZR", 4) == tool.region_of("ZR", 6) == "europe"
-    assert tool.region_of("ZF", 6) is None and tool.region_of("Z6", 6) is None
+    assert tool.region_of("ZR", 7) is None and tool.region_of("Z6", 6) is None
 
 
 @pytest.mark.parametrize(
@@ -215,7 +187,7 @@ def test_languages_have_the_same_texts():
 def test_check_never_writes(plug):
     fake = plug(FakeCamera())
     status = tool.check()
-    assert status.writable and status.tested and status.index == 16 and not status.can_undo
+    assert status.tested and status.index == 16 and not status.can_undo
     assert not fake.writes and not tool.FOLDER.exists()
     assert fake.closed and not fake.in_service
 
@@ -250,12 +222,11 @@ def test_only_listed_regions_can_be_written(plug, target):
 @pytest.mark.parametrize(
     "camera,key",
     [
-        (dict(model="NIKON Z 30", version="V1.20", wifi=7), "no_regions"),
-        (dict(model="Z 6", version="V3.80"), "no_regions"),
-        (dict(model="Z f", version="V2.00", wifi=6), "no_regions"),
-        (dict(model="Z5_2", version="V1.20", wifi=12), "no_regions"),
-        (dict(wifi=7), "no_regions"),
-        (dict(wifi=60), "no_regions"),
+        (dict(model="NIKON Z 30", version="V1.20", wifi=7), "not_tested"),
+        (dict(model="Z 6", version="V3.80"), "not_tested"),
+        (dict(model="Z8", version="V3.12"), "not_tested"),
+        (dict(version="V2.10"), "not_tested"),
+        (dict(version=""), "not_tested"),
         (dict(wifi=6), "not_expected"),
         (dict(serial="0000000"), "no_serial"),
         (dict(serial=None), "no_serial"),
@@ -269,17 +240,9 @@ def test_refuses_to_write(plug, camera, key):
 
 def test_camera_swapped_before_changing(plug):
     plug(FakeCamera())
-    assert tool.check().writable
+    assert tool.check().tested
     other = plug(FakeCamera("Z f", "V2.00", wifi=7))
-    assert problem(tool.change, 6) == "not_expected" and not other.writes
-
-
-def test_untested_cameras_can_be_changed_with_their_own_values(plug):
-    fake = plug(FakeCamera("Z f", "V2.00", wifi=7))
-    assert not tool.check().tested
-    assert tool.change(10) == ("changed", "10")
-    assert "first_index:  7" in tool.check().report()
-    assert tool.change(None) == ("changed", "7") and fake.writes == [10, 7]
+    assert problem(tool.change, 6) == "not_tested" and not other.writes
 
 
 @pytest.mark.parametrize("target", [0, 11, 12, 13, 26, 28, 54, 255, -1, 16])
@@ -294,16 +257,14 @@ def test_by_hand_only_accepts_values_with_known_channels(plug, target):
 )
 def test_by_hand_works_on_any_nikon_z_and_can_be_undone(plug, model, first):
     fake = plug(FakeCamera(model, "V1.00", wifi=first))
-    assert not tool.check().writable
     assert tool.change(4, True) == ("changed", "4")
-    assert not tool.check().writable and tool.check().can_undo
+    assert f"first_index:  {first}" in tool.check().report() and tool.check().can_undo
     assert tool.change(None) == ("changed", str(first)) and fake.writes == [4, first]
 
 
 def test_regions_are_still_offered_after_a_value_chosen_by_hand(plug):
     fake = plug(FakeCamera())
     assert tool.change(7, True) == ("changed", "7")
-    assert tool.check().writable
     assert tool.change(6) == ("changed", "6") and fake.writes == [7, 6]
 
 
@@ -366,7 +327,7 @@ def test_unknown_battery_is_accepted(plug):
 def test_report_has_no_serial(plug):
     plug(FakeCamera("Z5_2", "V1.20", serial="7654321", region=5))
     status = tool.check()
-    assert status.writable and not status.tested and not status.confirmed
+    assert not status.tested and not status.confirmed
     assert "wifi_index:   16" in status.report() and "7654321" not in status.report()
 
 
@@ -459,38 +420,26 @@ def test_window_by_hand(plug, app, model, first):
     app.press("check")
     assert (tool.EN["change"] in app.found()) == (model == "ZR")
     app.press("by_hand")
+    for warning in ("gate_1", "gate_2", "gate_3"):
+        assert app.found()[tool.EN["continue"]].cget("state") == "disabled", warning
+        app.found()[tool.EN[warning]].invoke()
+    app.found()[tool.EN["gate_2"]].invoke()
+    assert app.found()[tool.EN["continue"]].cget("state") == "disabled"
+    app.found()[tool.EN["gate_2"]].invoke()
+    app.press("continue")
     assert app.found()[tool.EN["change_value"]].cget("state") == "disabled"
     pick_value(app, 10)
     app.found()[tool.EN["dark"]].invoke()  # the chosen value stays
     app.press("change_value")
     app.press("back")
     app.press("change_value")
-    app.found()[tool.EN["change_value"]].invoke()
-    app.root.update()
-    assert not fake.writes, "changed without accepting the risk"
-    app.found()[tool.EN["accept_by_hand"]].invoke()
+    assert not fake.writes
     app.press("change_value")
     assert fake.writes == [10]
     app.press("check_again")
     app.press("undo")
     app.press("undo")
     assert fake.writes == [10, first]
-
-
-def test_window_warns_before_changing_an_untested_camera(plug, app):
-    fake = plug(FakeCamera("Z f", "V2.00", wifi=7))
-    app.press("check")
-    app.found()[tool.EN["europe_only"]].invoke()
-    app.press("change")
-    assert tool.EN["accept"] not in app.found()
-    texts = [w.cget("text") for w in app.page.winfo_children() if w.winfo_class() == "Label"]
-    assert tool.EN["confirm_untested"].format(model="Z f", firmware="2.00") in texts
-    app.found()[tool.EN["change"]].invoke()
-    app.root.update()
-    assert not fake.writes, "changed without accepting the risk"
-    app.found()[tool.EN["accept_untested"]].invoke()
-    app.press("change")
-    assert fake.writes == [10]
 
 
 def test_window_shows_problems_and_changes_language(plug, app, monkeypatch):

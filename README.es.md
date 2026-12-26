@@ -4,7 +4,7 @@
 
 ¿Tu Nikon Z de importación ve las redes de 2,4 GHz pero nunca la tuya de 5 GHz? Esta herramienta muestra qué canales Wi-Fi puede usar la cámara y permite cambiar su región Wi-Fi a la del lugar donde la usas. Por USB y sin tocar el firmware.
 
-> **Beta, sin ninguna garantía.** Hasta ahora ha cambiado la región de una cámara: una Nikon ZR con firmware V2.00, de Asia a Europa. En otros modelos puedes probar bajo tu responsabilidad; mira [la tabla](#cámaras).
+> **Beta, sin ninguna garantía.** Hasta ahora ha cambiado la región de una cámara: una Nikon ZR con firmware V2.00, de Asia a Europa. En las cámaras sin probar no ofrece regiones, pero puedes elegir el valor a mano si lo has investigado. Mira [la tabla](#cámaras).
 
 ![La herramienta compara los canales actuales de la cámara con los de la región elegida](docs/window-es.png)
 
@@ -23,7 +23,7 @@ Puede pasar con cualquier cámara comprada en una parte del mundo y usada en otr
 
 ## Regiones
 
-**Cada modelo tiene las suyas.** Nikon no permite los mismos canales en todos, así que la herramienta usa la lista del manual de cada cámara. Por ejemplo, estas son las [de la ZR](https://onlinemanual.nikonimglib.com/zr/en/15-15.html):
+Son las que [Nikon indica para la ZR](https://onlinemanual.nikonimglib.com/zr/en/15-15.html):
 
 | Región | 2,4 GHz | 5 GHz |
 |---|---|---|
@@ -35,48 +35,47 @@ Puede pasar con cualquier cámara comprada en una parte del mundo y usada en otr
 
 Son los canales que puede usar la **cámara**. Tu router puede ofrecer menos: en Europa, la mayoría de routers domésticos no tienen los 149-165.
 
-Las de los demás modelos están en [docs/TECHNICAL.md](docs/TECHNICAL.md#regions-of-each-model) (en inglés). ¿No está tu país, o estás en Japón? El manual de Nikon en inglés no lo indica, así que la herramienta no lo ofrece.
+**En otros modelos son distintas**: mira [docs/TECHNICAL.md](docs/TECHNICAL.md#regions-of-each-model) (en inglés). ¿No está tu país, o estás en Japón? El manual de Nikon en inglés no lo indica, así que la herramienta no lo ofrece.
 
 ## Cámaras
 
 | Cámara | Firmware | 5 GHz según Nikon | Lectura | Cambiar región |
 |---|---|---|---|---|
 | **ZR** | V2.00 | [Según la región](https://onlinemanual.nikonimglib.com/zr/en/15-15.html) | ✅ Probada | ✅ **Probado de Asia a Europa** (1 cámara). Otras regiones: ⚠️ |
-| ZR | otro | Según la región | ⚠️ Sin probar | ⚠️ Sin probar, puedes intentarlo |
-| Z5 II | cualquiera | [Según la región](https://onlinemanual.nikonimglib.com/z5II/en/compliance_information_385.html) | ⚠️ Sin probar | ⚠️ Sin probar, puedes intentarlo |
-| Z6 III | cualquiera | [Según la región](https://onlinemanual.nikonimglib.com/z6III/en/bluetooth_and_wi-fi_403.html) | ⚠️ Sin probar | ⚠️ Sin probar, puedes intentarlo |
-| Z8 | cualquiera | [Según la región](https://onlinemanual.nikonimglib.com/z8/en/bluetooth_and_wi-fi_392.html) | ⚠️ Sin probar | ⚠️ Sin probar, puedes intentarlo ¹ |
-| Z50 II | cualquiera | [Según la región](https://onlinemanual.nikonimglib.com/z50II/en/15-15.html) | ⚠️ Sin probar | ⚠️ Sin probar, puedes intentarlo |
-| Z f | cualquiera | [Según la región](https://onlinemanual.nikonimglib.com/zf/en/bluetooth_and_wi-fi_guid-06532284-9899-b3f6-ae6f-36f547f70f07_331.html) | ⚠️ Sin probar | ⚠️ Sin probar, puedes intentarlo |
-| Z9 | cualquiera | [Según la región](https://onlinemanual.nikonimglib.com/z9/en/bluetooth_and_wi-fi_guid-05d29ed9-d695-0127-d42d-e2c4039eb887_313.html) | ⚠️ Sin probar | ⚠️ Sin probar, puedes intentarlo |
-| Z6 II, Z7 II | cualquiera | [Según la región](https://onlinemanual.nikonimglib.com/z7II_z6II/en/15_technical_notes_16.html) | ⚠️ Sin probar | ⚠️ Sin probar, puedes intentarlo |
-| Z5 | cualquiera | [Solo en América](https://onlinemanual.nikonimglib.com/z5/en/15_technical_notes_08.html) | ⚠️ Sin probar | ⚠️ Sin probar, puedes intentarlo ¹ ² |
-| Z fc | cualquiera | [Solo en América](https://onlinemanual.nikonimglib.com/zfc/en/15-15.html) | ⚠️ Sin probar | ⚠️ Sin probar, puedes intentarlo ² |
+| ZR | otro | Según la región | ⚠️ Sin probar | 🔎 Solo a mano |
+| Z5 II | cualquiera | [Según la región](https://onlinemanual.nikonimglib.com/z5II/en/compliance_information_385.html) | ⚠️ Sin probar | 🔎 Solo a mano |
+| Z6 III | cualquiera | [Según la región](https://onlinemanual.nikonimglib.com/z6III/en/bluetooth_and_wi-fi_403.html) | ⚠️ Sin probar | 🔎 Solo a mano |
+| Z8 | cualquiera | [Según la región](https://onlinemanual.nikonimglib.com/z8/en/bluetooth_and_wi-fi_392.html) | ⚠️ Sin probar | 🔎 Solo a mano ¹ |
+| Z50 II | cualquiera | [Según la región](https://onlinemanual.nikonimglib.com/z50II/en/15-15.html) | ⚠️ Sin probar | 🔎 Solo a mano |
+| Z f | cualquiera | [Según la región](https://onlinemanual.nikonimglib.com/zf/en/bluetooth_and_wi-fi_guid-06532284-9899-b3f6-ae6f-36f547f70f07_331.html) | ⚠️ Sin probar | 🔎 Solo a mano |
+| Z9 | cualquiera | [Según la región](https://onlinemanual.nikonimglib.com/z9/en/bluetooth_and_wi-fi_guid-05d29ed9-d695-0127-d42d-e2c4039eb887_313.html) | ⚠️ Sin probar | 🔎 Solo a mano |
+| Z6 II, Z7 II | cualquiera | [Según la región](https://onlinemanual.nikonimglib.com/z7II_z6II/en/15_technical_notes_16.html) | ⚠️ Sin probar | 🔎 Solo a mano |
+| Z5 | cualquiera | [Solo en América](https://onlinemanual.nikonimglib.com/z5/en/15_technical_notes_08.html) | ⚠️ Sin probar | 🔎 Solo a mano ¹ ² |
+| Z fc | cualquiera | [Solo en América](https://onlinemanual.nikonimglib.com/zfc/en/15-15.html) | ⚠️ Sin probar | 🔎 Solo a mano ² |
 | Z6, Z7, Z50 | cualquiera | Regiones sin confirmar | ⚠️ Sin probar | 🔎 Solo a mano |
 | Z30 | cualquiera | [No](https://onlinemanual.nikonimglib.com/z30/en/15-15.html) | ⚠️ Sin probar | 🔎 Solo a mano |
 | Cualquier otra Nikon Z | cualquiera | Se desconoce | ⚠️ Sin probar | 🔎 Solo a mano |
 
-✅ funcionó en una cámara real · ⚠️ nadie lo ha confirmado, la herramienta avisa y tú decides · 🔎 sin lista de regiones, tú eliges el valor
+✅ funcionó en una cámara real · ⚠️ nadie lo ha confirmado · 🔎 la herramienta no ofrece regiones, pero puedes elegir el valor tú mismo
 
 ¹ El firmware de la Z8 (3.12) y el de la Z5 (1.50) tienen la misma orden y la misma tabla de regiones. Nunca se ha probado en una real.
-² Nikon solo indica 5 GHz para este modelo en América, así que elegir Europa o Asia no te dará 5 GHz.
+² Nikon solo indica 5 GHz para este modelo en América, así que no indica ningún valor de 5 GHz para Europa o Asia.
 
-Una cámara marcada con ⚠️ también se trata como 🔎 si su valor actual no coincide con ninguna región de su manual, porque entonces la lista podría no servir para ella.
 
-### Si tu cámara no tiene lista de regiones
+### Si tu cámara no está probada
 
-**Elegir el valor a mano** muestra todos los valores cuyos canales se conocen, y funciona con cualquier Nikon Z. Está pensado para quien lo haya investigado. Para encontrar el valor correcto:
+La herramienta no le cambia la región. Si has investigado qué valor necesita tu cámara, pulsa **Elegir el valor a mano**. Te pide aceptar tres avisos y después muestra todos los valores cuyos canales se conocen. Funciona con cualquier Nikon Z. Para encontrar el valor correcto:
 
 1. Busca [un informe](../../issues) del mismo modelo, comprado donde usas la tuya y con el 5 GHz funcionando. Su `wifi_index` es la mejor pista.
-2. Si no hay ninguno, busca en el manual de tu modelo los canales de 5 GHz de tu país y compáralos con [la tabla de valores](docs/TECHNICAL.md) (en inglés).
-3. Comprueba la cámara, elige el valor y cuéntanos cómo ha ido. Así es como una cámara consigue su lista.
+2. Si no hay ninguno, mira [lo que se sabe de cada modelo](docs/TECHNICAL.md#regions-of-each-model) (en inglés). Esos valores están deducidos de los manuales de Nikon, no probados.
+3. Comprueba la cámara, elige el valor y cuéntanos cómo ha ido. Así es como una cámara pasa a estar probada.
 
 Es la forma más arriesgada de usar la herramienta: nadie ha comprobado que ese valor sea el correcto para tu cámara.
 
 ## Antes de usarla
 
 - **Bajo tu responsabilidad.** Cambia un ajuste interno mediante el modo de servicio de la cámara. Puede afectar a la garantía, y nadie puede prometer que nada salga mal.
-- **Más aún si tu cámara está marcada con ⚠️.** Puede que simplemente rechace el cambio. Pero si ese modelo entiende la orden de otra forma, podría dejar de funcionar bien y necesitar una reparación, y volver atrás usa esa misma orden.
+- **Mucho más si eliges el valor a mano.** Puede que la cámara simplemente lo rechace. Pero si ese modelo entiende la orden de otra forma, podría dejar de funcionar bien y necesitar una reparación, y volver atrás usa esa misma orden.
 - **Elige el lugar donde estás.** Las normas de radio cambian según el país, y usar canales no permitidos donde estás puede ser ilegal. Si viajas, vuelve a cambiarla.
 - **Pon el 5 GHz del router en un canal fijo** que tu cámara vaya a tener en la región que elijas. Del 36 al 48 suelen servir, menos en Asia.
 
@@ -91,7 +90,7 @@ Es un solo archivo, con ventana y botones. Sin comandos. Está en español e ing
 
 La primera vez pide descargar un componente pequeño, [nzlang](https://github.com/loglux/NikonZLanguageUnlock), en una carpeta propia.
 
-Si tu cámara se puede cambiar, **elige dónde la usas**. La ventana muestra qué canales ganas y cuáles pierdes. Carga la batería y pulsa **Cambiar región**. Después, apaga la cámara, enciéndela y busca tu red de 5 GHz.
+Si tu cámara está probada, **elige dónde la usas**. La ventana muestra qué canales ganas y cuáles pierdes. Carga la batería y pulsa **Cambiar región**. Después, apaga la cámara, enciéndela y busca tu red de 5 GHz.
 
 **Para deshacerlo**, comprueba la cámara otra vez y pulsa **Volver a la región original**. Solo funciona en el ordenador con el que se hizo el cambio, porque ahí se guarda el valor que tenía la primera vez, en la carpeta `.nikon-z-5ghz-wifi-fix` de tu usuario.
 

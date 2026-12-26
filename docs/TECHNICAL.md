@@ -60,7 +60,7 @@ Each order is a list of five numbers (the order and four parameters) inside a ve
 
 ## Regions of each model
 
-Taken from each model's manual and matched to the table above, with the widest variant available. **They are different for each model: do not copy them.** The index of a region is deduced from its channels, except for a ZR sold in Asia, which was read from a real camera.
+Taken from each model's manual and matched to the table above, with the widest variant available. **They are different for each model: do not copy them.** The index of a region is deduced from its channels, except on the ZR, where 16 (Asia) was read from a real camera and 6 (Europe) was tested. The tool offers regions only for the ZR.
 
 **[ZR](https://onlinemanual.nikonimglib.com/zr/en/15-15.html), [Z5 II](https://onlinemanual.nikonimglib.com/z5II/en/compliance_information_385.html)**
 
@@ -115,13 +115,12 @@ Taken from each model's manual and matched to the table above, with the widest v
 | India | 25 |
 | Africa, Middle East, Taiwan, Bangladesh, Pakistan, Bolivia (no 5 GHz) | 7 |
 
-The Z9, Z5, Z6 II and Z7 II manuals give 5180-5825 MHz for the USA without its gaps; the same gaps as in the Z f are assumed. Z6, Z7 and Z50 have no list because their regions outside the Americas are not confirmed; their value can only be chosen by hand. The Z30 has no 5 GHz.
+The Z9, Z5, Z6 II and Z7 II manuals give 5180-5825 MHz for the USA without its gaps; the same gaps as in the Z f are assumed. Z6, Z7 and Z50 are missing because their regions outside the Americas are not confirmed. The Z30 has no 5 GHz.
 
 ## Safety rules in the code
 
-- Regions are offered only from the list of that model in `REGIONS`, and only if the value the camera had at first matches one of them. If not, the list may not apply to it.
-- By hand, any index in the tables above can be chosen, on any Nikon Z. Other numbers are never written: the two firmwares analysed reject them, but nobody knows what another model would do with a number that is not in its table.
+- Regions are offered only on cameras in `TESTED`, from the list of that model in `REGIONS`.
+- By hand, after three warnings, any index in the tables above can be chosen, on any Nikon Z. Other numbers are never written: the two firmwares analysed reject them, but nobody knows what another model would do with a number that is not in its table.
 - Cameras that are not a Nikon Z are never put in service mode.
-- A camera that is not in `TESTED` shows a specific warning, and its owner has to accept it.
 - The first value is saved before writing, and an existing backup is never overwritten.
 - The change is sent once. It is never retried, and an uncertain result is reported as uncertain.
