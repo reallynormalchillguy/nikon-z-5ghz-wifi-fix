@@ -6,7 +6,7 @@ Does your imported Nikon Z see 2.4 GHz networks but never your 5 GHz one? This t
 
 Each camera stores a number that decides which Wi-Fi channels it can use. If your model has not been tested yet, or you want more control, you can also [**choose that number yourself**](#choose-the-value-by-hand).
 
-> **Beta, with no guarantee.** Tested on only one camera: a Nikon ZR.
+> **Beta, with no guarantee.** Tested on only two cameras: a Nikon ZR and a Nikon Z5.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/window-en-dark.png">
@@ -27,11 +27,12 @@ None of them match, so the camera never shows the network. It is not broken, and
 ## Does it work with my camera?
 
 - ✅ **ZR with firmware V2.00: tested**, from Asia to Europe and back. The other regions have not been tested.
-- ⚠️ **Any other Nikon Z, or a ZR with other firmware: not tested.** The tool offers no regions, but you can [**choose the value by hand**](#choose-the-value-by-hand).
+- ✅ **Z5 with firmware 1.50: tested** in Europe, where Nikon keeps its 5 GHz switched off. With value 10 it finds 5 GHz networks. Going back, and the other regions, have not been tested.
+- ⚠️ **Any other Nikon Z, or another firmware: not tested.** The tool offers no regions, but you can [**choose the value by hand**](#choose-the-value-by-hand).
 
 ### Suspected values
 
-The value is the number that the camera stores to choose its channels. The tool shows it as "Wi-Fi index". **Only the two marked ✅ have been seen on a real camera.** The rest are what we suspect after comparing the channels in Nikon's manuals with the list of values.
+The value is the number that the camera stores to choose its channels. The tool shows it as "Wi-Fi index". **Only the ones marked ✅ have been seen on a real camera.** The rest are what we suspect after comparing the channels in Nikon's manuals with the list of values.
 
 | Camera | Europe | Asia | USA, Canada, Mexico | Rest of the Americas |
 | --- | --- | --- | --- | --- |
@@ -40,14 +41,17 @@ The value is the number that the camera stores to choose its channels. The tool 
 | Z8 | 6 ? | 16 ? | 31 ? | 39 ? |
 | Z50 II | 10 ? | 16 ? | 22 ? | 24 ? |
 | Z f, Z9, Z6, Z6 II, Z7, Z7 II, Z50 | 10 ? | off | 22 ? | 24 ? |
-| Z5, Z fc | off | off | 22 ? | 24 ? |
+| **Z5** | **10 ✅** \* | off | 22 ? | 24 ? |
+| Z fc | off | off | 22 ? | 24 ? |
 | Z30 | not listed | not listed | not listed | not listed |
 
-✅ seen on a real ZR · ? suspected, not confirmed · "off": the camera has 5 GHz, but Nikon does not offer it in that region · "not listed": Nikon does not mention 5 GHz for that model anywhere
+✅ seen on a real camera · ? suspected, not confirmed · "off": the camera has 5 GHz, but Nikon does not offer it in that region · "not listed": Nikon does not mention 5 GHz for that model anywhere
+
+\* Nikon does not offer 5 GHz on the Z5 in Europe, so it may not be allowed there. As far as we know, this is the first report of a Z5 using 5 GHz channels in a region where Nikon keeps them off. If you know of an earlier one, [tell us](../../issues).
 
 **Are you in Africa, the Middle East or Oceania?** Look in the [values of each model](docs/TECHNICAL.md#regions-of-each-model). Some other countries do not follow the table either, such as Ukraine, Georgia or India.
 
-**If it says "off"**, another value might turn 5 GHz on, but nobody has tried it yet. Since Nikon does not offer it there on that model, it may not be allowed.
+**If it says "off"**, another value might turn 5 GHz on. So far it has only been done on a Z5. Since Nikon does not offer it there on that model, it may not be allowed.
 
 **Before you use a number from the table, [check it with the guide](docs/CHECK-YOUR-VALUE.md).** Checking takes a few minutes and changes nothing.
 
@@ -71,7 +75,7 @@ The first time, it asks to download a small component, [nzlang](https://github.c
 
 **If it reports a failure during the change, do not repeat it.** [Open a report](../../issues/new?template=camera-report.md) with the full text.
 
-Tested on Windows with a real ZR. Linux and macOS have only been tested with simulated cameras.
+Tested on Windows with a real ZR and a real Z5. Linux and macOS have only been tested with simulated cameras.
 
 ## Choose the value by hand
 

@@ -13,6 +13,8 @@ If you choose a value by hand, open a report whether it worked or not. A failure
 1. **Its owner confirms, with the exact firmware version,** that the value survives a restart, the 5 GHz network works, and going back to the original value works. A different version is a different entry.
 2. **Nikon's manual for that model lists its Wi-Fi channels by region.** Link the page in docs/TECHNICAL.md, and match each region to the index with exactly those channels. Do not copy the list of another model.
 
+The Z5 is an exception to both points: Nikon lists no 5 GHz in Europe for it (see `NOT_OFFERED`), and going back has not been confirmed yet.
+
 Then add it to `TESTED`, `TRIED` and `REGIONS`, and update the tests and the table in both READMEs.
 
 ## Adding a value

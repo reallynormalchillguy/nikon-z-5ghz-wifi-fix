@@ -26,10 +26,14 @@ class FakeCamera:
         battery=90,
         fail_after_write=None,
         fail_on_exit=False,
+        applies=None,
+        busy_reads=0,
     ):
         self.model, self.version, self.serial = model, version, serial
         self.region, self.wifi, self.answer, self.level = region, wifi, answer, battery
         self.fail_after_write, self.fail_on_exit = fail_after_write, fail_on_exit
+        self.applies = answer == OK if applies is None else applies
+        self.busy_reads = busy_reads  # reads that fail after a change
         self.in_service, self.closed, self.writes = False, False, []
 
     def handle(self, opcode, params):
@@ -46,15 +50,18 @@ class FakeCamera:
         assert self.in_service
         if order == 0xF006:
             assert opcode == 0x94FF
+            if self.writes and self.busy_reads:
+                self.busy_reads -= 1
+                raise OSError("busy")
             return OK, [OK], bytes([self.region, self.wifi, 0, 0])
         assert order == 0xF005 and opcode == 0x94FD
         assert len(params) == 5 and params[2:] == [0, 0, 0]
         self.writes.append(params[1])
-        if self.answer == OK:
+        if self.applies:
             self.wifi = params[1]
         if self.fail_after_write:
             raise self.fail_after_write
-        return OK, [self.answer], b""
+        return OK, [] if self.answer is None else [self.answer], b""
 
 
 def windows(fake):
@@ -90,6 +97,7 @@ def libusb(fake):
 @pytest.fixture(params=[windows, libusb])
 def plug(request, monkeypatch, tmp_path):
     monkeypatch.setattr(tool, "FOLDER", tmp_path / "backups")
+    monkeypatch.setattr(tool, "READ_WAITS", (0, 0, 0))
 
     def connect(fake):
         def open_camera():
@@ -109,8 +117,9 @@ def problem(call, *args):
     return caught.value.key
 
 
-def test_only_the_zr_is_marked_as_tested():
-    assert tool.TESTED == {("ZR", "2.00")} and tool.TRIED == {("ZR", "2.00", 6)}
+def test_only_reported_cameras_are_marked_as_tested():
+    assert tool.TESTED == {("ZR", "2.00"), ("Z5", "1.50")}
+    assert tool.TRIED == {("ZR", "2.00", 6), ("Z5", "1.50", 10)}
 
 
 ALL = "36-64, 100-140, 149-165"
@@ -129,6 +138,23 @@ def test_regions_match_the_channels_in_the_zr_manual():
         "1-11 36-64, 149-161",
         "1-11 36-64",
     ]
+
+
+def test_z5_regions():
+    assert [" ".join(tool.rules_for(i)) for i in tool.REGIONS["Z5"].values()] == [
+        "1-11 36-64",
+        "1-11 " + USA,
+        "1-11 36-64, 149-161",
+    ]
+    assert all(region in tool.REGIONS[model] for model, region in tool.NOT_OFFERED)
+
+
+def test_z5_from_off_to_europe_and_back(plug):
+    # The values of the first Z5 that was changed: region 4, index 7.
+    fake = plug(FakeCamera("Z 5", "V1.50", region=4, wifi=7))
+    assert tool.check().region_name is None and tool.check().tested
+    assert tool.change(10) == ("changed", "") and tool.check().region_name == "europe"
+    assert tool.change(None) == ("changed", "") and fake.writes == [10, 7]
 
 
 def test_every_region_has_a_name_and_different_channels():
@@ -201,13 +227,13 @@ def test_check_never_writes(plug):
 
 def test_change_and_undo(plug):
     fake = plug(FakeCamera())
-    assert tool.change(6) == ("changed", "6") and fake.wifi == 6
+    assert tool.change(6) == ("changed", "") and fake.wifi == 6
     saved = next(tool.FOLDER.iterdir())
     assert json.loads(saved.read_text()) == {"region": 7, "wifi_index": 16}
     assert "1234567" not in saved.name + saved.read_text()
     assert tool.check().can_undo
     assert problem(tool.change, 6) == "not_expected"
-    assert tool.change(None) == ("changed", "16") and fake.wifi == 16
+    assert tool.change(None) == ("changed", "") and fake.wifi == 16
     assert problem(tool.change, None) == "no_backup"
     assert fake.writes == [6, 16]
 
@@ -215,8 +241,8 @@ def test_change_and_undo(plug):
 def test_undo_returns_to_the_first_value_after_several_changes(plug):
     fake = plug(FakeCamera())
     for index in (22, 24, 10, 6):
-        assert tool.change(index) == ("changed", str(index))
-    assert tool.change(None) == ("changed", "16") and fake.writes == [22, 24, 10, 6, 16]
+        assert tool.change(index) == ("changed", "") and fake.wifi == index
+    assert tool.change(None) == ("changed", "") and fake.writes == [22, 24, 10, 6, 16]
 
 
 @pytest.mark.parametrize("target", [0, 1, 7, 11, 12, 17, 25, 26, 30, 255, -1])
@@ -264,15 +290,15 @@ def test_by_hand_only_accepts_values_with_known_channels(plug, target):
 )
 def test_by_hand_works_on_any_nikon_z_and_can_be_undone(plug, model, first):
     fake = plug(FakeCamera(model, "V1.00", wifi=first))
-    assert tool.change(4, True) == ("changed", "4")
+    assert tool.change(4, True) == ("changed", "")
     assert f"first_index:  {first}" in tool.check().report() and tool.check().can_undo
-    assert tool.change(None) == ("changed", str(first)) and fake.writes == [4, first]
+    assert tool.change(None) == ("changed", "") and fake.writes == [4, first]
 
 
 def test_regions_are_still_offered_after_a_value_chosen_by_hand(plug):
     fake = plug(FakeCamera())
-    assert tool.change(7, True) == ("changed", "7")
-    assert tool.change(6) == ("changed", "6") and fake.writes == [7, 6]
+    assert tool.change(7, True) == ("changed", "")
+    assert tool.change(6) == ("changed", "") and fake.writes == [7, 6]
 
 
 @pytest.mark.parametrize(
@@ -316,9 +342,42 @@ def test_rejected(plug):
     assert tool.change(6)[0] == "rejected" and fake.writes == [6]
 
 
-def test_connection_lost_is_reported_as_unsure(plug):
+@pytest.mark.parametrize("answer", [None, 0xA001])
+def test_an_odd_answer_does_not_hide_a_change_that_was_made(plug, answer):
+    # Seen on a real Z5: the tool reported an error, but the camera had the new value.
+    fake = plug(FakeCamera("Z5", "V1.50", wifi=7, answer=answer, applies=True))
+    kind, detail = tool.change(10, by_hand=True)
+    assert kind == "changed" and detail and fake.writes == [10] and tool.check().index == 10
+
+
+def test_an_odd_answer_without_a_change_is_rejected(plug):
+    fake = plug(FakeCamera(answer=None, applies=False))
+    assert tool.change(6)[0] == "rejected" and fake.writes == [6]
+
+
+def test_connection_lost_after_the_change_is_checked_again(plug):
     fake = plug(FakeCamera(fail_after_write=OSError("cable")))
-    assert tool.change(6) == ("unsure", "cable") and fake.writes == [6]
+    assert tool.change(6) == ("changed", "cable") and fake.writes == [6]
+
+
+@pytest.mark.parametrize("busy, kind", [(1, "changed"), (4, "changed"), (99, "unsure")])
+def test_a_busy_camera_is_read_again_but_never_written_again(plug, busy, kind):
+    fake = plug(FakeCamera(busy_reads=busy))
+    assert tool.change(6)[0] == kind and fake.writes == [6]
+
+
+def test_another_camera_after_the_change_proves_nothing(plug, monkeypatch):
+    first = plug(FakeCamera(busy_reads=3))
+    open_first = tool.connect
+    second = plug(FakeCamera(serial="2222222", wifi=6))
+    open_second, opened = tool.connect, []
+
+    def connect():
+        opened.append(1)
+        return open_first() if len(opened) == 1 else open_second()
+
+    monkeypatch.setattr(tool, "connect", connect)
+    assert tool.change(6)[0] == "unsure" and first.writes == [6] and not second.writes
 
 
 def test_result_survives_an_error_while_closing(plug):
@@ -387,7 +446,7 @@ def test_window_from_check_to_undo(plug, app):
     assert not fake.writes, "changed without accepting the risk"
     app.found()[tool.EN["accept"]].invoke()
     app.press("change")
-    assert app.current == (app.changed, ("changed", "6")) and fake.writes == [6]
+    assert app.current == (app.changed, ("changed", "")) and fake.writes == [6]
     app.press("check_again")
     app.press("undo")
     app.press("undo")

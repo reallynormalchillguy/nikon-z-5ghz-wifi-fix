@@ -27,31 +27,39 @@ import re
 import subprocess
 import sys
 import threading
+import time
 import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 
-__version__ = "0.6.3b1"
+__version__ = "0.6.4b1"
 PROJECT = "https://github.com/reallynormalchillguy/nikon-z-5ghz-wifi-fix"
 FOLDER = Path.home() / ".nikon-z-5ghz-wifi-fix"
 NZLANG = "1.1.3"  # exact on purpose: we use internal functions of this version
 MIN_BATTERY = 30
+READ_WAITS = (0, 0.5, 1.5)  # seconds before each attempt to read the value after a change
 
 
 # ---------------------------------------------------------------- cameras ----
 
 # Model and firmware on which the change has worked on a real camera.
-TESTED = {("ZR", "2.00")}
+TESTED = {("ZR", "2.00"), ("Z5", "1.50")}
 
 # Changes that somebody has actually made on a real camera: model, firmware, new index.
-TRIED = {("ZR", "2.00", 6)}
+TRIED = {("ZR", "2.00", 6), ("Z5", "1.50", 10)}
 
 # The regions in Nikon's manual for each tested model, and the Wi-Fi index with those
 # channels. "Europe" is not the same index on every model: never copy them between
 # models. docs/TECHNICAL.md has what is known about the others.
 REGIONS = {
     "ZR": {"europe": 6, "asia": 16, "north_america": 22, "americas": 24, "georgia": 10},
+    # Nikon keeps 5 GHz off in Europe on the Z5. Index 10 was chosen for its channels, and a
+    # real camera finds 5 GHz networks with it. Asia and Africa have no index with 5 GHz here.
+    "Z5": {"europe": 10, "north_america": 22, "americas": 24},
 }
+
+# Regions where Nikon does not offer 5 GHz on that model. The tool warns before the change.
+NOT_OFFERED = {("Z5", "europe")}
 
 # Firmware in which the table below was read directly.
 ANALYSED = {("Z5", "1.50"), ("Z8", "3.12")}
@@ -441,13 +449,38 @@ def check() -> Status:
     return _with_camera(lambda *args: _read_status(*args)[0])
 
 
+def _read_index(read) -> int | None:
+    """The Wi-Fi index, or None if it cannot be read. Only reads, so it can be repeated."""
+    for wait in READ_WAITS:
+        time.sleep(wait)
+        try:
+            return read()[1]
+        except Exception:  # the camera may still be busy saving the change
+            continue
+    return None
+
+
+def _region_again(path: Path) -> tuple[int, int]:
+    """Read with a new connection, making sure that it is still the same camera."""
+
+    def work(camera, model, firmware):
+        if backup_path(model, camera.info.get("serial")) != path:
+            raise Problem("no_camera")
+        return camera.read_region()
+
+    return _with_camera(work)
+
+
 def change(target: int | None, by_hand: bool = False) -> tuple[str, str]:
     """Write once, after repeating every check on the camera connected now.
 
     target is the index of one of the model's REGIONS, or None to go back to the original.
     With by_hand, it can be any of KNOWN_VALUES, on any Nikon Z.
-    Returns ("changed" | "rejected" | "unsure", detail).
+    Returns ("changed" | "rejected" | "unsure", detail). "changed" means that the camera has
+    been read again and has the new value; detail is then empty, or what went wrong on the way.
     """
+
+    wanted = []  # the camera's backup file and the value we asked for, once it has been sent
 
     def work(camera, model, firmware):
         status, path = _read_status(camera, model, firmware)
@@ -471,24 +504,41 @@ def change(target: int | None, by_hand: bool = False) -> tuple[str, str]:
             raise Problem("low_battery", level=level, minimum=MIN_BATTERY)
         if target is not None:
             save_backup(path, status.region, status.index)
+        wanted[:] = path, new
         try:
             accepted, detail = camera.set_wifi_index(new)
-            if not accepted:
-                return "rejected", detail
-            return "changed", str(camera.read_region()[1])
         except Exception as exc:  # the order may have reached the camera
-            return "unsure", str(exc) or type(exc).__name__
+            accepted, detail = None, str(exc) or type(exc).__name__
+        # The answer alone is not enough: a Z5 changed its value and still gave an error.
+        # What counts is the value that the camera has now.
+        now = _read_index(camera.read_region)
+        if now == new:
+            return "changed", "" if accepted else detail
+        if now is not None and accepted is False:
+            return "rejected", detail
+        return "unsure", detail
 
     # Leaving service mode can also fail once the change is done; keep the result.
     result = []
+
+    def once(camera, model, firmware):
+        result.append(work(camera, model, firmware))
+        return result[0]
+
     try:
-        return _with_camera(lambda *args: result.append(work(*args)) or result[0])
+        kind, detail = _with_camera(once)
     except Problem:
         raise
     except Exception:
-        if result:
-            return result[0]
-        raise
+        if not result:
+            raise
+        kind, detail = result[0]
+    if kind == "unsure" and wanted:
+        # The connection may have failed after the change. Look again with a new one.
+        now = _read_index(lambda: _region_again(wanted[0]))
+        if now == wanted[1]:
+            return "changed", detail
+    return kind, detail
 
 
 # ------------------------------------------------------------------- texts ----
@@ -557,6 +607,8 @@ EN = {
     "confirm_region": "New region: {region}",
     "confirm_untried": "Nobody has reported this exact change on a real camera yet. The camera "
     "should accept it, but you would be the first.",
+    "confirm_not_offered": "Nikon does not offer 5 GHz on this model in this region, so it may not "
+    "be allowed there. Check it before you continue.",
     "confirm_body": "This is a beta, with no guarantee. You use it at your own risk.\n"
     "It changes one internal setting and may affect your warranty.\n"
     "Use only channels that are allowed where you are.\n"
@@ -571,6 +623,8 @@ EN = {
     "changed_title": "Changed. Now restart the camera",
     "changed_body": "Switch the camera off and on again, then check it once more. After that, look "
     "for your 5 GHz network on the camera.",
+    "changed_note": "The camera has the new value, although it did not confirm it in the usual "
+    "way. If you post a report, include this: {detail}",
     "rejected_title": "The camera did not confirm the change",
     "unsure_title": "The connection failed during the change",
     "uncertain_body": "It may or may not have been applied. Do not try the change again. Switch the "
@@ -659,6 +713,8 @@ ES = {
     "confirm_region": "Región nueva: {region}",
     "confirm_untried": "Nadie ha contado todavía este cambio exacto en una cámara real. La cámara "
     "debería aceptarlo, pero serías la primera persona.",
+    "confirm_not_offered": "Nikon no ofrece 5 GHz en este modelo en esta región, así que puede que "
+    "no esté permitido. Compruébalo antes de seguir.",
     "confirm_body": "Es una beta sin ninguna garantía. La usas bajo tu responsabilidad.\n"
     "Cambia un ajuste interno y puede afectar a la garantía.\n"
     "Usa solo canales permitidos donde estás.\n"
@@ -673,6 +729,8 @@ ES = {
     "changed_title": "Cambiada. Ahora reinicia la cámara",
     "changed_body": "Apaga la cámara, enciéndela y compruébala otra vez. Después, busca tu red de "
     "5 GHz en la cámara.",
+    "changed_note": "La cámara tiene el valor nuevo, aunque no lo confirmó de la forma habitual. "
+    "Si publicas un informe, incluye esto: {detail}",
     "rejected_title": "La cámara no confirmó el cambio",
     "unsure_title": "La conexión falló durante el cambio",
     "uncertain_body": "Puede que se haya aplicado o puede que no. No repitas el cambio. Apaga la "
@@ -1262,6 +1320,8 @@ class App:
             self.label(line, pady=(4, 0))
         if (status.model, status.firmware, target) not in TRIED:
             self.label(self.t("confirm_untried"), "strong", self.color["warn"], pady=(12, 0))
+        if (status.model, region) in NOT_OFFERED:
+            self.label(self.t("confirm_not_offered"), "strong", self.color["warn"], pady=(12, 0))
         self.accept_buttons(
             [self.t("accept")],
             (self.t("change"), lambda: self.do_change(target)),
@@ -1281,6 +1341,9 @@ class App:
     def changed(self, kind, detail):
         if kind == "changed":
             self.heading(self.t("changed_title"), self.t("changed_body"))
+            if detail:
+                note = self.t("changed_note", detail=detail)
+                self.label(note, "small", self.color["soft"], pady=(10, 0))
         else:
             self.heading(self.t(f"{kind}_title"), self.t("uncertain_body", detail=detail))
         self.buttons((self.t("check_again"), self.do_check, True))

@@ -26,7 +26,7 @@ Mira en los ajustes de tu router qué canal de 5 GHz usa.
 Busca tu modelo y tu región en la [tabla de valores que sospechamos](../README.es.md#valores-que-sospechamos).
 
 - **Da un número:** comprueba que los canales de ese valor en la [lista](TECHNICAL.md#wi-fi-index-table) (en inglés) incluyen el de tu router.
-- **Dice "desactivado":** la cámara tiene 5 GHz, pero Nikon no lo ofrece en tu región. Puede que otro valor lo active, pero nadie lo ha probado todavía, y puede que no esté permitido. Pregunta en un issue antes de probar.
+- **Dice "desactivado":** la cámara tiene 5 GHz, pero Nikon no lo ofrece en tu región. Puede que otro valor lo active, pero de momento solo se ha hecho en una Z5, y puede que no esté permitido. Pregunta en un issue antes de probar.
 - **Dice "no consta":** Nikon no menciona 5 GHz para ese modelo en ningún sitio. No cambies el valor.
 - **Tu país o tu modelo no está:** [mira más abajo](#si-tu-país-o-tu-modelo-no-está-en-la-tabla).
 

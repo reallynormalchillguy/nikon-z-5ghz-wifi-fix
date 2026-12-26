@@ -14,9 +14,14 @@
 - Files are transferred over 5 GHz, as reported by its owner using the OpenZCine app.
 - Going back to the original region with this tool works, as reported by its owner.
 
+**Seen on a real Z5, V1.50**
+- `0xF006` returned region 4, index 7 (5 GHz off), the index expected from Nikon's manual for Europe and Asia.
+- `0xF005` with 10 was applied: the index then read 10, and 5 GHz networks appeared on the camera, as reported by its owner. Connecting, transferring files and going back to 7 have not been reported yet.
+- The tool (0.6.3b1) reported an error for that change, although the value had been saved. The exact message was not kept. Since 0.6.4b1 the tool reads the value again after every change, and never sends the change twice.
+
 **Assumed, not proven**
 - Only the Z5 and Z8 firmware has been analysed. The table and `0xF005` are taken to be the same in the other models. The ZR behaves that way with 6 and 16. The table is not identical even in those two: index 4 differs.
-- Each region's index is the factory value there. They match the channels in Nikon's manual, but only a ZR sold in Asia has been read.
+- Each region's index is the factory value there. They match the channels in Nikon's manual, but only a ZR sold in Asia and the Z5 above have been read.
 - Whether a firmware update keeps the value.
 
 ## Wi-Fi index table
@@ -64,7 +69,7 @@ Each order is a list of five numbers (the order and four parameters) inside a ve
 
 ## Regions of each model
 
-Taken from each model's manual and matched to the table above, with the widest variant available. **They are different for each model: do not copy them.** The index of a region is deduced from its channels, except on the ZR, where 16 (Asia) was read from a real camera and 6 (Europe) was tested. The tool offers regions only for the ZR.
+Taken from each model's manual and matched to the table above, with the widest variant available. **They are different for each model: do not copy them.** The index of a region is deduced from its channels, except on the ZR, where 16 (Asia) was read from a real camera and 6 (Europe) was tested. The tool offers regions only for the ZR and the Z5.
 
 **[ZR](https://onlinemanual.nikonimglib.com/zr/en/15-15.html), [Z5 II](https://onlinemanual.nikonimglib.com/z5II/en/compliance_information_385.html)**
 
@@ -114,6 +119,8 @@ Taken from each model's manual and matched to the table above, with the widest v
 | Africa, Asia, Bolivia, Europe, Oceania (5 GHz off) | 7 |
 | USA, Canada, Mexico | 22 |
 | Other countries in the Americas | 24 |
+
+On the Z5, the tool offers index 10 for Europe although Nikon lists no 5 GHz there. It was chosen because 36-64 are the channels Nikon uses in Europe on the Z6, Z7 and Z50, which are from the same generation. The tool warns about it before the change.
 
 **[Z8](https://onlinemanual.nikonimglib.com/z8/en/bluetooth_and_wi-fi_392.html)**
 
