@@ -4,7 +4,7 @@
 
 Does your imported Nikon Z see 2.4 GHz networks but never your 5 GHz one? This tool shows which Wi-Fi channels the camera can use, and changes its Wi-Fi region to the one where you use it. Over USB, without touching the firmware.
 
-And if your camera has not been tested yet, or you want more control, you can [**choose the value by hand**](#choose-the-value-by-hand) on any Nikon Z.
+Each camera stores a number that decides which Wi-Fi channels it can use. If your model has not been tested yet, or you want more control, you can also [**choose that number yourself**](#choose-the-value-by-hand).
 
 > **Beta, with no guarantee.** Tested on only one camera: a Nikon ZR.
 
@@ -56,7 +56,7 @@ Tested on Windows with a real ZR. Linux and macOS have only been tested with sim
 
 ## Choose the value by hand
 
-This is the tool's most powerful option. Instead of choosing a region, you choose the exact value that the camera stores:
+This is the tool's most powerful option. The value is the number that the camera stores to know which Wi-Fi channels it can use. For example, 16 allows 5 GHz channels 149-161, and 10 allows 36-64. Instead of choosing a region, you choose that number:
 
 - **It works on any Nikon Z**, including untested ones and future models.
 - **47 values to choose from**, each with its 2.4 and 5 GHz channels and its maximum width (20, 40 or 80 MHz).
