@@ -31,7 +31,7 @@ No coincide ninguno, así que la cámara nunca muestra la red. No está rota, y 
 
 ### Valores que sospechamos
 
-El valor es el número que guarda la cámara para elegir sus canales. **Solo los dos marcados con ✅ se han visto en una cámara real.** Los demás son lo que sospechamos tras comparar los canales de los manuales de Nikon con la lista de valores.
+El valor es el número que guarda la cámara para elegir sus canales. La herramienta lo muestra como "Índice Wi-Fi". **Solo los dos marcados con ✅ se han visto en una cámara real.** Los demás son lo que sospechamos tras comparar los canales de los manuales de Nikon con la lista de valores.
 
 | Cámara | Europa | Asia | EE. UU., Canadá, México | Resto de América |
 | --- | --- | --- | --- | --- |
@@ -45,11 +45,11 @@ El valor es el número que guarda la cámara para elegir sus canales. **Solo los
 
 ✅ visto en una ZR real · ? sospecha sin confirmar · "desactivado": la cámara tiene 5 GHz, pero Nikon no lo ofrece en esa región · "no consta": Nikon no menciona 5 GHz para ese modelo en ningún sitio
 
+**¿Estás en África, Oriente Medio u Oceanía?** Mira los [valores de cada modelo](docs/TECHNICAL.md#regions-of-each-model) (en inglés). Hay otros países que tampoco siguen la tabla, como Ucrania, Georgia o India.
+
 **Si pone "desactivado"**, puede que otro valor active los 5 GHz, pero nadie lo ha probado todavía. Como Nikon no los ofrece ahí en ese modelo, puede que no estén permitidos.
 
-**Antes de usar un número de la tabla, [compruébalo con la guía](docs/COMPRUEBA-TU-VALOR.md).** Se tarda unos minutos y no cambia nada.
-
-Algunos países son distintos, como Ucrania, Georgia, India o Australia. Mira los [valores de cada modelo](docs/TECHNICAL.md#regions-of-each-model) (en inglés).
+**Antes de usar un número de la tabla, [compruébalo con la guía](docs/COMPRUEBA-TU-VALOR.md).** Comprobarlo lleva unos minutos y no cambia nada.
 
 ## Antes de usarla
 
@@ -62,7 +62,7 @@ Algunos países son distintos, como Ucrania, Georgia, India o Australia. Mira lo
 2. **Descarga** `nikon_z_5ghz_wifi_fix.py` de la [última versión](../../releases/latest), en "Assets".
 3. **Carga la batería**, conecta una sola cámara por USB y enciéndela. Cierra NX Studio y programas parecidos.
 4. **Haz doble clic en el archivo** y pulsa **Comprobar cámara**. Esto solo lee, no cambia nada.
-5. **Elige dónde usas la cámara** y pulsa **Cambiar región**.
+5. **Elige dónde usas la cámara** y pulsa **Cambiar región**. Si tu cámara no está probada, verás **Elegir el valor a mano** en su lugar: [lee antes esto](#elegir-el-valor-a-mano).
 6. **Apaga la cámara, enciéndela** y busca tu red de 5 GHz.
 
 La primera vez pide descargar un componente pequeño, [nzlang](https://github.com/loglux/NikonZLanguageUnlock), en una carpeta propia.
@@ -75,9 +75,9 @@ Probada en Windows con una ZR real. En Linux y macOS solo se ha probado con cám
 
 ## Elegir el valor a mano
 
-Es la opción más potente de la herramienta. El valor es el número que guarda la cámara para saber qué canales Wi-Fi puede usar. En lugar de elegir una región, eliges tú ese número.
+Es la opción más potente de la herramienta. En lugar de elegir una región, eliges tú el valor exacto que guarda la cámara.
 
-**No hay un número que sirva para todas las cámaras.** El correcto depende de tu modelo y de dónde la usas, así que no copies el de un modelo distinto.
+**No hay un valor que sirva para todas las cámaras.** El correcto depende de tu modelo y de dónde la usas, así que no copies el de un modelo distinto.
 
 - **Puedes probarla en cualquier Nikon Z**, aunque nadie haya probado aún ese modelo.
 - **47 valores para elegir**, cada uno con sus canales de 2,4 y 5 GHz y su ancho máximo (20, 40 u 80 MHz).

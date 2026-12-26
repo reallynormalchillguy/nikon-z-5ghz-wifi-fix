@@ -2,7 +2,7 @@
 
 ## Reports
 
-Check your camera, press **Copy report** and paste it in a new issue. Reading is enough; please do not experiment with writing.
+Check your camera, press **Copy report** and paste it in a new issue. Reading is enough, and it changes nothing. If you want to change the value of an untested camera, follow [the guide](docs/CHECK-YOUR-VALUE.md) first.
 
 ## Telling us how it went
 

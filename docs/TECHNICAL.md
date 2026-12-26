@@ -15,7 +15,7 @@
 - Going back to the original region with this tool works, as reported by its owner.
 
 **Assumed, not proven**
-- Only the Z5 and Z8 firmware has been analysed. The table and `0xF005` are taken to be the same in the other models. The ZR behaves that way.
+- Only the Z5 and Z8 firmware has been analysed. The table and `0xF005` are taken to be the same in the other models. The ZR behaves that way with 6 and 16. The table is not identical even in those two: index 4 differs.
 - Each region's index is the factory value there. They match the channels in Nikon's manual, but only a ZR sold in Asia has been read.
 - Whether a firmware update keeps the value.
 
