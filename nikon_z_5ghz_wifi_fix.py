@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Fix 5 GHz Wi-Fi on imported Nikon Z cameras. Double-click to open.
 
-Checking a camera only reads it. The change is offered only for cameras on
-which it has been tested (see FIXES). No firmware is modified.
+Shows which Wi-Fi channels the camera may use, and changes its Wi-Fi region to
+the place where you use it. Checking only reads. Changing is offered only for
+cameras on which it has been tested (see WRITABLE). No firmware is modified.
 
 Needs Python 3.10+. The first time, it offers to download its USB component,
 nzlang by Vladislav Sorokin (MIT), into its own folder.
 
 https://github.com/reallynormalchillguy/nikon-z-5ghz-wifi-fix        MIT licence
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -27,7 +29,7 @@ import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 
-__version__ = "0.2.0b1"
+__version__ = "0.3.0b1"
 PROJECT = "https://github.com/reallynormalchillguy/nikon-z-5ghz-wifi-fix"
 FOLDER = Path.home() / ".nikon-z-5ghz-wifi-fix"
 NZLANG = "1.1.3"  # exact on purpose: we use internal functions of this version
@@ -36,33 +38,38 @@ MIN_BATTERY = 30
 
 # ---------------------------------------------------------------- cameras ----
 
-@dataclass(frozen=True)
-class Fix:
-    model: str
-    firmware: str
-    old: int
-    new: int
-
-
-# Changes tested on a real camera. Nothing else is ever written.
+# Model and firmware whose region can be changed: tested on a real camera.
 # Do not add a camera because it "should" work: see CONTRIBUTING.md.
-FIXES = (
-    Fix("ZR", "2.00", old=16, new=6),
-)
+WRITABLE = {("ZR", "2.00")}
+
+# The regions Nikon lists for those cameras, and the Wi-Fi index of each one.
+REGIONS = {"europe": 6, "asia": 16, "north_america": 22, "americas": 24, "georgia": 10}
+
+# Changes that somebody has actually made on a real camera: model, firmware, new index.
+TRIED = {("ZR", "2.00", 6)}
 
 # Firmware in which the table below was read directly.
 ANALYSED = {("Z5", "1.50"), ("Z8", "3.12")}
 
 # Cameras this tool agrees to talk to, and how to write their names.
 MODELS = {
-    "Z5": "Z5", "Z6": "Z6", "Z7": "Z7", "Z6II": "Z6 II", "Z7II": "Z7 II", "Z30": "Z30",
-    "Z50": "Z50", "ZFC": "Z fc", "Z8": "Z8", "Z9": "Z9", "ZF": "Z f", "Z5II": "Z5 II",
-    "Z6III": "Z6 III", "Z50II": "Z50 II", "ZR": "ZR",
+    "Z5": "Z5",
+    "Z6": "Z6",
+    "Z7": "Z7",
+    "Z6II": "Z6 II",
+    "Z7II": "Z7 II",
+    "Z30": "Z30",
+    "Z50": "Z50",
+    "ZFC": "Z fc",
+    "Z8": "Z8",
+    "Z9": "Z9",
+    "ZF": "Z f",
+    "Z5II": "Z5 II",
+    "Z6III": "Z6 III",
+    "Z50II": "Z50 II",
+    "ZR": "ZR",
 }
 _USB_NAMES = {"Z52": "Z5II", "Z62": "Z6II", "Z72": "Z7II", "Z63": "Z6III", "Z502": "Z50II"}
-
-# Cameras for which Nikon lists no 5 GHz Wi-Fi in Europe.
-NO_5GHZ_IN_EUROPE = frozenset({"Z5", "Z30", "ZFC"})
 
 # Wi-Fi index: (2.4 GHz channels, 5 GHz channels). Details in docs/TECHNICAL.md.
 _RULES = (
@@ -77,7 +84,6 @@ _RULES = (
     (range(25, 26), "1-13", "36-64, 149-165"),
 )
 CHANNEL_GROUPS = (range(36, 65, 4), range(100, 145, 4), range(149, 166, 4))
-ROUTERS_IN_EUROPE = "36-64, 100-140"
 
 
 def normalise_model(name: str | None) -> str:
@@ -100,13 +106,14 @@ def expand(ranges: str) -> set[int]:
     return {ch for group in CHANNEL_GROUPS for ch in group if any(a <= ch <= b for a, b in spans)}
 
 
-def find_fix(model: str, firmware: str) -> Fix | None:
-    return next((f for f in FIXES if (f.model, f.firmware) == (model, firmware)), None)
+def region_of(index: int) -> str | None:
+    return next((name for name, value in REGIONS.items() if value == index), None)
 
 
 # ----------------------------------------------------------------- backup ----
 # The original value stays on this computer. The serial number is never stored:
 # the file name uses a short hash of it.
+
 
 def backup_path(model: str, serial: str | None) -> Path | None:
     serial = (serial or "").strip("\x00 \t\r\n")
@@ -126,15 +133,19 @@ def save_backup(path: Path, region: int, index: int) -> None:
         pass
 
 
-def backup_matches(path: Path, region: int, index: int) -> bool:
+def load_backup(path: Path, region: int) -> int | None:
+    """The original Wi-Fi index, or None if the copy is missing or not valid."""
     try:
-        return json.loads(path.read_text(encoding="utf-8")) == {
-            "region": region, "wifi_index": index}
-    except (OSError, ValueError):
-        return False
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        index = saved["wifi_index"]
+        valid = saved["region"] == region and type(index) is int and rules_for(index) is not None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return index if valid else None
 
 
 # ---------------------------------------------------------- USB component ----
+
 
 def _component_folder() -> Path:
     return FOLDER / f"nzlang-{NZLANG}"
@@ -155,16 +166,37 @@ def component_ready() -> bool:
 
 
 def install_component() -> None:
-    extra = ["comtypes>=1.4,<2"] if sys.platform == "win32" else ["pyusb>=1.2,<2", "libusb-package>=1.0"]
-    command = [sys.executable, "-m", "pip", "install", "--disable-pip-version-check",
-               "--no-input", "--no-deps", "--upgrade", "--target", str(_component_folder()),
-               f"nzlang=={NZLANG}", *extra]
+    extra = (
+        ["comtypes>=1.4,<2"]
+        if sys.platform == "win32"
+        else ["pyusb>=1.2,<2", "libusb-package>=1.0"]
+    )
+    command = [
+        sys.executable,
+        "-m",
+        "pip",
+        "install",
+        "--disable-pip-version-check",
+        "--no-input",
+        "--no-deps",
+        "--upgrade",
+        "--target",
+        str(_component_folder()),
+        f"nzlang=={NZLANG}",
+        *extra,
+    ]
     if sys.platform == "win32":
         extra_args = {"creationflags": subprocess.CREATE_NO_WINDOW}
     else:
         extra_args = {}
-    done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True,
-                          text=True, errors="replace", **extra_args)
+    done = subprocess.run(
+        command,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        errors="replace",
+        **extra_args,
+    )
     if done.returncode or not component_ready():
         lines = (done.stderr or done.stdout or "pip").strip().splitlines()
         raise Problem("install_failed", detail=lines[-1][:300] if lines else "pip")
@@ -219,6 +251,7 @@ class WindowsCamera(_Camera):
     def __init__(self):
         import comtypes
         from nzlang import wpd, z50data
+
         try:
             comtypes.CoInitialize()
         except OSError:
@@ -254,8 +287,11 @@ class LibusbCamera(_Camera):
 
     def __init__(self):
         from nzlang import unlock
-        nikons = list(unlock.usb.core.find(
-            find_all=True, idVendor=unlock.NIKON_VID, backend=unlock.backend()) or ())
+
+        nikons = list(
+            unlock.usb.core.find(find_all=True, idVendor=unlock.NIKON_VID, backend=unlock.backend())
+            or ()
+        )
         if not nikons:
             raise Problem("no_camera")
         if len(nikons) > 1:
@@ -292,47 +328,47 @@ def connect() -> _Camera:
 
 # ----------------------------------------------------------- check / change ----
 
+
 @dataclass(frozen=True)
 class Status:
     model: str
     firmware: str
     region: int
     index: int
-    can_undo: bool = False
-
-    @property
-    def fix(self) -> Fix | None:
-        return find_fix(self.model, self.firmware)
+    original: int | None = None  # saved the first time this tool changed the camera
 
     @property
     def rules(self) -> tuple[str, str] | None:
         return rules_for(self.index)
 
     @property
-    def confirmed(self) -> bool:
-        """Is the channel table backed by this exact model and firmware?"""
-        return self.fix is not None or (self.model, self.firmware) in ANALYSED
+    def writable(self) -> bool:
+        return (self.model, self.firmware) in WRITABLE and self.rules is not None
 
     @property
-    def verdict(self) -> str:
-        if self.fix and self.index == self.fix.old:
-            return "needs_fix"
-        if self.fix and self.index == self.fix.new:
-            return "already"
-        return "no_5ghz" if self.model in NO_5GHZ_IN_EUROPE else "read_only"
+    def confirmed(self) -> bool:
+        """Is the channel table backed by this exact model and firmware?"""
+        return (self.model, self.firmware) in WRITABLE | ANALYSED
+
+    @property
+    def can_undo(self) -> bool:
+        return self.writable and self.original is not None and self.original != self.index
 
     def report(self) -> str:
-        return "\n".join((
-            "```",
-            f"model:        {self.model}",
-            f"firmware:     {self.firmware}",
-            f"region:       {self.region}",
-            f"wifi_index:   {self.index}",
-            f"tool:         {__version__}",
-            f"system:       {platform.system()}",
-            "bought in:    (country, please fill in)",
-            "5 GHz works:  (yes / no, please fill in)",
-            "```"))
+        return "\n".join(
+            (
+                "```",
+                f"model:        {self.model}",
+                f"firmware:     {self.firmware}",
+                f"region:       {self.region}",
+                f"wifi_index:   {self.index}",
+                f"tool:         {__version__}",
+                f"system:       {platform.system()}",
+                "bought in:    (country, please fill in)",
+                "5 GHz works:  (yes / no, please fill in)",
+                "```",
+            )
+        )
 
 
 def _with_camera(work):
@@ -354,9 +390,8 @@ def _with_camera(work):
 def _read_status(camera, model, firmware) -> tuple[Status, Path | None]:
     region, index = camera.read_region()
     path = backup_path(model, camera.info.get("serial"))
-    fix = find_fix(model, firmware)
-    undo = bool(fix and path and index == fix.new and backup_matches(path, region, fix.old))
-    return Status(model, firmware, region, index, undo), path
+    original = load_backup(path, region) if path else None
+    return Status(model, firmware, region, index, original), path
 
 
 def check() -> Status:
@@ -364,31 +399,33 @@ def check() -> Status:
     return _with_camera(lambda *args: _read_status(*args)[0])
 
 
-def change(undo: bool = False) -> tuple[str, str]:
+def change(target: int | None) -> tuple[str, str]:
     """Write once, after repeating every check on the camera connected now.
 
+    target is the index of one of REGIONS, or None to go back to the original.
     Returns ("changed" | "rejected" | "unsure", detail).
     """
+
     def work(camera, model, firmware):
         status, path = _read_status(camera, model, firmware)
-        if status.fix is None:
+        if not status.writable:
             raise Problem("not_tested")
         if path is None:
             raise Problem("no_serial")
-        if undo:
+        if target is None:
             if not status.can_undo:
                 raise Problem("no_backup")
-            new = status.fix.old
+            new = status.original
         else:
-            if status.index != status.fix.old:
+            if target not in REGIONS.values() or target == status.index:
                 raise Problem("not_expected", index=status.index)
-            if path.exists() and not backup_matches(path, status.region, status.index):
+            if path.exists() and status.original is None:
                 raise Problem("no_backup")
-            new = status.fix.new
+            new = target
         level = camera.battery()
         if level is not None and level < MIN_BATTERY:
             raise Problem("low_battery", level=level, minimum=MIN_BATTERY)
-        if not undo:
+        if target is not None:
             save_backup(path, status.region, status.index)
         try:
             accepted, detail = camera.set_wifi_index(new)
@@ -414,153 +451,167 @@ def change(undo: bool = False) -> tuple[str, str]:
 
 EN = {
     "language": "Español",
+    "dark": "Dark mode",
+    "light": "Light mode",
     "check": "Check camera",
     "check_again": "Check again",
     "start_title": "Connect your Nikon",
     "start_body": "Connect one camera by USB and switch it on.\n"
-                  "Close NX Studio and any other program that uses the camera.\n"
-                  "Checking only reads the camera. It changes nothing.",
+    "Close NX Studio and any other program that uses the camera.\n"
+    "Checking only reads the camera. It changes nothing.",
     "install_title": "One download, the first time only",
     "install_body": "To talk to the camera, this tool needs a small free component called nzlang. "
-                    "It is saved in this tool's own folder, inside your user folder.",
+    "It is saved in this tool's own folder, inside your user folder.",
     "install": "Download component",
     "installing": "Downloading the component…",
     "reading": "Reading the camera…",
     "writing": "Changing the Wi-Fi region…",
     "writing_body": "Do not unplug the cable or switch the camera off.",
-    "row_camera": "Your camera",
-    "row_router": "Routers in Europe",
-    "common_unknown": "Connect the camera to see its 5 GHz channels",
-    "common_none": "No 5 GHz channel in common",
-    "common_some": "5 GHz channels in common: {channels}",
-    "common_undecoded": "This camera's Wi-Fi value is not decoded yet",
+    "row_camera": "Your camera now",
+    "row_new": "With the region you choose",
+    "strip_unknown": "Connect the camera to see its 5 GHz channels",
+    "strip_undecoded": "This camera's Wi-Fi value is not decoded yet",
+    "strip_now": "5 GHz channels now: {channels}",
+    "strip_adds": "Adds {channels}",
+    "strip_loses": "Loses {channels}",
+    "strip_same": "Same 5 GHz channels",
+    "none": "none",
     "presumed": "Channels taken from other Nikon models, not confirmed on this one.",
     "details": "Nikon {model}   Firmware {firmware}   Wi-Fi index {index}",
-    "needs_fix_title": "Your camera can't see European 5 GHz networks",
-    "needs_fix_body": "It uses the Asian Wi-Fi region. It can be changed to the one Nikon lists for "
-                      "Europe, and changed back later.",
-    "already_title": "Your camera uses the European Wi-Fi region",
-    "already_body": "There is nothing to fix. If your network does not appear, set your router's "
-                    "5 GHz to a fixed channel between 36 and 48.",
-    "no_5ghz_title": "This model has no 5 GHz in Europe",
-    "no_5ghz_body": "Nikon lists only 2.4 GHz Wi-Fi in Europe for the {model}, so there is nothing "
-                    "to fix. Use your router's 2.4 GHz network.",
+    "choose_title": "Where do you use the camera?",
+    "choose_body": "Choose the place where you use it now. Each one allows different Wi-Fi channels.",
+    "europe": "Europe, UK, Turkey, Israel, India",
+    "asia": "Asia, Middle East, most of Africa",
+    "north_america": "USA, Canada, Mexico, Australia, New Zealand",
+    "americas": "Rest of the Americas",
+    "georgia": "Georgia, Azerbaijan, Algeria, Egypt, Morocco",
+    "current": "{region} (now)",
+    "change": "Change region",
     "read_only_title": "No tested fix for this camera yet",
     "read_only_body": "This tool only reads it. You can help by posting its report on GitHub. The "
-                      "report has no serial number.",
-    "fix": "Change to European region",
+    "report has no serial number.",
     "undo": "Go back to the original region",
     "copy": "Copy report",
     "copied": "Report copied",
     "open_github": "Open GitHub",
     "confirm_title": "Before you change it",
+    "confirm_region": "New region: {region}",
+    "confirm_untried": "Nobody has reported this exact change on a real camera yet. The camera "
+    "should accept it, but you would be the first.",
     "confirm_body": "This is a beta, tested on very few cameras. You use it at your own risk.\n"
-                    "It changes one internal setting and may affect your warranty.\n"
-                    "The European region is only for use in Europe.\n"
-                    "Charge the battery, and leave the cable alone until it finishes.",
-    "accept": "I have read this and accept the risk",
+    "It changes one internal setting and may affect your warranty.\n"
+    "Choose the place where you are. Other channels may not be allowed there.\n"
+    "Charge the battery, and leave the cable alone until it finishes.",
+    "accept": "I use the camera in this region and accept the risk",
     "undo_title": "Go back to the original region?",
-    "undo_body": "The camera will return to the value it had before, and will stop seeing most "
-                 "European 5 GHz networks. Leave the cable alone until it finishes.",
+    "undo_body": "The camera will return to the value it had before you first used this tool. Leave "
+    "the cable alone until it finishes.",
     "back": "Cancel",
     "changed_title": "Changed. Now restart the camera",
     "changed_body": "Switch the camera off and on again, then check it once more. After that, look "
-                    "for your 5 GHz network on the camera.",
+    "for your 5 GHz network on the camera.",
     "rejected_title": "The camera did not confirm the change",
     "unsure_title": "The connection failed during the change",
     "uncertain_body": "It may or may not have been applied. Do not try the change again. Switch the "
-                      "camera off and on, check it, and report what you see on GitHub.\n\n{detail}",
+    "camera off and on, check it, and report what you see on GitHub.\n\n{detail}",
     "problem_title": "The camera could not be checked",
     "nothing_changed": "Nothing was changed.",
     "no_camera": "No Nikon found. Check the cable, switch the camera on and half-press the shutter "
-                 "to wake it.",
+    "to wake it.",
     "many_cameras": "More than one Nikon is connected. Leave only one.",
     "unknown_model": "This tool does not know the camera '{model}', so it has done nothing.",
     "not_tested": "There is no tested change for this model and firmware.",
-    "not_expected": "The Wi-Fi index is {index}, not the one expected.",
+    "not_expected": "The camera's Wi-Fi index is {index}, so this change does not apply.",
     "no_serial": "The camera hides its serial number, so its original value cannot be saved safely.",
     "no_backup": "There is no valid copy of this camera's original value on this computer.",
     "low_battery": "The battery is at {level}%. Charge it to at least {minimum}%.",
     "install_failed": "The component could not be downloaded. Check your internet connection.\n\n{detail}",
     "unexpected": "Make sure the camera is on and awake, and that no other program is using "
-                  "it.\n\n{detail}",
+    "it.\n\n{detail}",
     "wait": "The camera is being changed. Wait until it finishes before closing.",
 }
 
 ES = {
     "language": "English",
+    "dark": "Modo oscuro",
+    "light": "Modo claro",
     "check": "Comprobar cámara",
     "check_again": "Comprobar otra vez",
     "start_title": "Conecta tu Nikon",
     "start_body": "Conecta una sola cámara por USB y enciéndela.\n"
-                  "Cierra NX Studio y cualquier otro programa que use la cámara.\n"
-                  "Comprobar solo lee la cámara. No cambia nada.",
+    "Cierra NX Studio y cualquier otro programa que use la cámara.\n"
+    "Comprobar solo lee la cámara. No cambia nada.",
     "install_title": "Una descarga, solo la primera vez",
     "install_body": "Para hablar con la cámara hace falta un componente pequeño y gratuito llamado "
-                    "nzlang. Se guarda en una carpeta propia, dentro de tu carpeta de usuario.",
+    "nzlang. Se guarda en una carpeta propia, dentro de tu carpeta de usuario.",
     "install": "Descargar componente",
     "installing": "Descargando el componente…",
     "reading": "Leyendo la cámara…",
     "writing": "Cambiando la región Wi-Fi…",
     "writing_body": "No desconectes el cable ni apagues la cámara.",
-    "row_camera": "Tu cámara",
-    "row_router": "Routers en Europa",
-    "common_unknown": "Conecta la cámara para ver sus canales de 5 GHz",
-    "common_none": "Ningún canal de 5 GHz en común",
-    "common_some": "Canales de 5 GHz en común: {channels}",
-    "common_undecoded": "El valor Wi-Fi de esta cámara aún no está descifrado",
+    "row_camera": "Tu cámara ahora",
+    "row_new": "Con la región que elijas",
+    "strip_unknown": "Conecta la cámara para ver sus canales de 5 GHz",
+    "strip_undecoded": "El valor Wi-Fi de esta cámara aún no está descifrado",
+    "strip_now": "Canales de 5 GHz ahora: {channels}",
+    "strip_adds": "Añade {channels}",
+    "strip_loses": "Pierde {channels}",
+    "strip_same": "Los mismos canales de 5 GHz",
+    "none": "ninguno",
     "presumed": "Canales sacados de otros modelos de Nikon, sin confirmar en este.",
     "details": "Nikon {model}   Firmware {firmware}   Índice Wi-Fi {index}",
-    "needs_fix_title": "Tu cámara no ve las redes europeas de 5 GHz",
-    "needs_fix_body": "Usa la región Wi-Fi de Asia. Se puede cambiar a la que Nikon indica para "
-                      "Europa, y volver atrás más adelante.",
-    "already_title": "Tu cámara usa la región Wi-Fi europea",
-    "already_body": "No hay nada que arreglar. Si no aparece tu red, pon el 5 GHz del router en un "
-                    "canal fijo entre 36 y 48.",
-    "no_5ghz_title": "Este modelo no tiene 5 GHz en Europa",
-    "no_5ghz_body": "Nikon solo indica Wi-Fi de 2,4 GHz en Europa para la {model}, así que no hay "
-                    "nada que arreglar. Usa la red de 2,4 GHz de tu router.",
+    "choose_title": "¿Dónde usas la cámara?",
+    "choose_body": "Elige el lugar donde la usas ahora. Cada uno permite unos canales Wi-Fi distintos.",
+    "europe": "Europa, Reino Unido, Turquía, Israel, India",
+    "asia": "Asia, Oriente Medio, casi toda África",
+    "north_america": "EE. UU., Canadá, México, Australia, Nueva Zelanda",
+    "americas": "Resto de América",
+    "georgia": "Georgia, Azerbaiyán, Argelia, Egipto, Marruecos",
+    "current": "{region} (ahora)",
+    "change": "Cambiar región",
     "read_only_title": "Aún no hay un arreglo probado para esta cámara",
     "read_only_body": "La herramienta solo la lee. Puedes ayudar publicando su informe en GitHub. "
-                      "El informe no lleva número de serie.",
-    "fix": "Cambiar a la región europea",
+    "El informe no lleva número de serie.",
     "undo": "Volver a la región original",
     "copy": "Copiar informe",
     "copied": "Informe copiado",
     "open_github": "Abrir GitHub",
     "confirm_title": "Antes de cambiarla",
+    "confirm_region": "Región nueva: {region}",
+    "confirm_untried": "Nadie ha contado todavía este cambio exacto en una cámara real. La cámara "
+    "debería aceptarlo, pero serías la primera persona.",
     "confirm_body": "Es una beta probada en muy pocas cámaras. La usas bajo tu responsabilidad.\n"
-                    "Cambia un ajuste interno y puede afectar a la garantía.\n"
-                    "La región europea es solo para usarla en Europa.\n"
-                    "Carga la batería y no toques el cable hasta que termine.",
-    "accept": "Lo he leído y acepto el riesgo",
+    "Cambia un ajuste interno y puede afectar a la garantía.\n"
+    "Elige el lugar donde estás. Otros canales pueden no estar permitidos allí.\n"
+    "Carga la batería y no toques el cable hasta que termine.",
+    "accept": "Uso la cámara en esta región y acepto el riesgo",
     "undo_title": "¿Volver a la región original?",
-    "undo_body": "La cámara recuperará el valor que tenía y dejará de ver la mayoría de redes "
-                 "europeas de 5 GHz. No toques el cable hasta que termine.",
+    "undo_body": "La cámara recuperará el valor que tenía antes de usar esta herramienta por primera "
+    "vez. No toques el cable hasta que termine.",
     "back": "Cancelar",
     "changed_title": "Cambiada. Ahora reinicia la cámara",
     "changed_body": "Apaga la cámara, enciéndela y compruébala otra vez. Después, busca tu red de "
-                    "5 GHz en la cámara.",
+    "5 GHz en la cámara.",
     "rejected_title": "La cámara no confirmó el cambio",
     "unsure_title": "La conexión falló durante el cambio",
     "uncertain_body": "Puede que se haya aplicado o puede que no. No repitas el cambio. Apaga la "
-                      "cámara, enciéndela, compruébala y cuenta en GitHub lo que ves.\n\n{detail}",
+    "cámara, enciéndela, compruébala y cuenta en GitHub lo que ves.\n\n{detail}",
     "problem_title": "No se ha podido comprobar la cámara",
     "nothing_changed": "No se ha cambiado nada.",
     "no_camera": "No se encuentra ninguna Nikon. Revisa el cable, enciende la cámara y pulsa el "
-                 "disparador a medias para despertarla.",
+    "disparador a medias para despertarla.",
     "many_cameras": "Hay más de una Nikon conectada. Deja solo una.",
     "unknown_model": "Esta herramienta no conoce la cámara '{model}' y no ha hecho nada.",
     "not_tested": "No hay un cambio probado para este modelo y firmware.",
-    "not_expected": "El índice Wi-Fi es {index}, no el esperado.",
+    "not_expected": "El índice Wi-Fi de la cámara es {index}, así que este cambio no procede.",
     "no_serial": "La cámara oculta su número de serie y no se puede guardar su valor original con "
-                 "seguridad.",
+    "seguridad.",
     "no_backup": "En este ordenador no hay una copia válida del valor original de esta cámara.",
     "low_battery": "La batería está al {level}%. Cárgala al menos al {minimum}%.",
     "install_failed": "No se ha podido descargar el componente. Revisa tu conexión a internet."
-                      "\n\n{detail}",
+    "\n\n{detail}",
     "unexpected": "Comprueba que la cámara esté encendida y despierta, y que ningún otro programa "
-                  "la esté usando.\n\n{detail}",
+    "la esté usando.\n\n{detail}",
     "wait": "Se está cambiando la cámara. Espera a que termine antes de cerrar.",
 }
 
@@ -575,8 +626,48 @@ def system_is_spanish() -> bool:
 
 # ------------------------------------------------------------------ window ----
 
-INK, SOFT, PAPER, LINE = "#16243A", "#55657C", "#FFFFFF", "#D5DDE7"
-SIGNAL, SIGNAL_DARK, BREAK = "#0B6E8A", "#085468", "#B3362B"
+LIGHT = {
+    "ink": "#16243A",
+    "soft": "#55657C",
+    "paper": "#FFFFFF",
+    "line": "#D5DDE7",
+    "signal": "#0B6E8A",
+    "signal_over": "#085468",
+    "on_signal": "#FFFFFF",
+    "warn": "#B3362B",
+    "off": "#8FA3B5",
+    "on_off": "#F2F5F8",
+}
+DARK = {
+    "ink": "#E6EDF5",
+    "soft": "#9FB1C5",
+    "paper": "#1C2736",
+    "line": "#43546A",
+    "signal": "#58B9D6",
+    "signal_over": "#86D0E5",
+    "on_signal": "#0F1A27",
+    "warn": "#FF9283",
+    "off": "#3A4A5E",
+    "on_off": "#9FB1C5",
+}
+
+
+def system_is_dark() -> bool:
+    try:
+        if sys.platform == "win32":
+            import winreg
+
+            path = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:
+                return winreg.QueryValueEx(key, "AppsUseLightTheme")[0] == 0
+        if sys.platform == "darwin":
+            done = subprocess.run(
+                ["defaults", "read", "-g", "AppleInterfaceStyle"], capture_output=True, text=True
+            )
+            return done.stdout.strip() == "Dark"
+    except OSError:
+        pass
+    return False
 
 
 class Worker:
@@ -599,16 +690,20 @@ class Worker:
 class App:
     WIDTH = 612
 
-    def __init__(self, root, spanish: bool | None = None):
+    def __init__(self, root, spanish: bool | None = None, dark: bool | None = None):
         import tkinter as tk
         from tkinter import font
+
         self.tk, self.root = tk, root
         self.text = ES if (system_is_spanish() if spanish is None else spanish) else EN
-        self.worker, self.changing, self.status = Worker(), False, None
+        self.color = DARK if (system_is_dark() if dark is None else dark) else LIGHT
+        self.worker, self.changing, self.status, self.choice = Worker(), False, None, None
         self.scale = max(1.0, root.winfo_fpixels("1i") / 96)
         families = set(font.families(root))
-        family = next((f for f in ("Segoe UI", "Helvetica Neue", "Inter", "DejaVu Sans")
-                       if f in families), "TkDefaultFont")
+        family = next(
+            (f for f in ("Segoe UI", "Helvetica Neue", "Inter", "DejaVu Sans") if f in families),
+            "TkDefaultFont",
+        )
         self.fonts = {
             "title": font.Font(root, family=family, size=17, weight="bold"),
             "body": font.Font(root, family=family, size=10),
@@ -616,11 +711,11 @@ class App:
             "small": font.Font(root, family=family, size=9),
         }
         root.title("Nikon Z 5 GHz Wi-Fi fix")
-        root.configure(bg=PAPER)
         root.resizable(False, False)
         root.protocol("WM_DELETE_WINDOW", self.close)
-        self.page = tk.Frame(root, bg=PAPER, padx=self.px(32), pady=self.px(24))
+        self.page = tk.Frame(root, padx=self.px(32), pady=self.px(24))
         self.page.pack(fill="both", expand=True)
+        self.paint_window()
         self.show(self.start)
         self.poll()
 
@@ -637,12 +732,40 @@ class App:
         for child in self.page.winfo_children():
             child.destroy()
         # keeps every screen equally wide
-        self.tk.Frame(self.page, bg=PAPER, width=self.px(self.WIDTH), height=1).pack()
+        self.tk.Frame(self.page, bg=self.color["paper"], width=self.px(self.WIDTH), height=1).pack()
         screen(*args)
 
-    def label(self, text, font="body", color=INK, pady=(0, 0)):
-        item = self.tk.Label(self.page, text=text, font=self.fonts[font], fg=color, bg=PAPER,
-                             justify="left", anchor="w", bd=0, padx=0, wraplength=self.px(self.WIDTH))
+    def paint_window(self):
+        self.root.configure(bg=self.color["paper"])
+        self.page.configure(bg=self.color["paper"])
+        if sys.platform == "win32":  # dark title bar, where Windows supports it
+            import ctypes
+
+            try:
+                self.root.update_idletasks()
+                dark = ctypes.c_int(self.color is DARK)
+                ctypes.windll.dwmapi.DwmSetWindowAttribute(
+                    ctypes.c_void_p(ctypes.windll.user32.GetParent(self.root.winfo_id())),
+                    20,
+                    ctypes.byref(dark),
+                    ctypes.sizeof(dark),
+                )
+            except (AttributeError, OSError):
+                pass
+
+    def label(self, text, font="body", color=None, pady=(0, 0)):
+        item = self.tk.Label(
+            self.page,
+            text=text,
+            font=self.fonts[font],
+            fg=color or self.color["ink"],
+            bg=self.color["paper"],
+            justify="left",
+            anchor="w",
+            bd=0,
+            padx=0,
+            wraplength=self.px(self.WIDTH),
+        )
         item.pack(fill="x", pady=tuple(self.px(p) for p in pady))
         return item
 
@@ -653,18 +776,29 @@ class App:
 
     def buttons(self, *items):
         """Each item is (text, command, is_main)."""
-        row = self.tk.Frame(self.page, bg=PAPER)
+        row = self.tk.Frame(self.page, bg=self.color["paper"])
         row.pack(fill="x", pady=(self.px(24), 0))
         made = []
         for text, command, main in items:
             button = self.tk.Button(
-                row, text=text, command=command, font=self.fonts["strong"], cursor="hand2",
-                fg=PAPER if main else SIGNAL, bg=SIGNAL if main else PAPER,
-                activeforeground=PAPER if main else SIGNAL_DARK,
-                activebackground=SIGNAL_DARK if main else PAPER,
-                disabledforeground="#F2F5F8" if main else SOFT,
-                relief="flat", bd=0, padx=self.px(18 if main else 10), pady=self.px(9),
-                highlightthickness=2, highlightbackground=PAPER, highlightcolor=INK)
+                row,
+                text=text,
+                command=command,
+                font=self.fonts["strong"],
+                cursor="hand2",
+                fg=self.color["on_signal"] if main else self.color["signal"],
+                bg=self.color["signal"] if main else self.color["paper"],
+                activeforeground=self.color["on_signal"] if main else self.color["signal_over"],
+                activebackground=self.color["signal_over"] if main else self.color["paper"],
+                disabledforeground=self.color["on_off"] if main else self.color["soft"],
+                relief="flat",
+                bd=0,
+                padx=self.px(18 if main else 10),
+                pady=self.px(9),
+                highlightthickness=2,
+                highlightbackground=self.color["paper"],
+                highlightcolor=self.color["ink"],
+            )
             button.pack(side="left", padx=(0, self.px(8)))
             button.bind("<Return>", lambda event: event.widget.invoke())
             made.append(button)
@@ -672,58 +806,140 @@ class App:
         return made
 
     def footer(self):
-        self.tk.Frame(self.page, bg=LINE, height=1).pack(fill="x", pady=(self.px(24), self.px(8)))
-        row = self.tk.Frame(self.page, bg=PAPER)
+        self.tk.Frame(self.page, bg=self.color["line"], height=1).pack(
+            fill="x", pady=(self.px(24), self.px(8))
+        )
+        row = self.tk.Frame(self.page, bg=self.color["paper"])
         row.pack(fill="x")
-        self.tk.Label(row, text=f"Beta {__version__}", font=self.fonts["small"], fg=SOFT,
-                      bg=PAPER, bd=0, padx=0).pack(side="left")
-        self.tk.Button(row, text=self.t("language"), command=self.switch_language,
-                       font=self.fonts["small"], fg=SIGNAL, bg=PAPER, activebackground=PAPER,
-                       activeforeground=SIGNAL_DARK, relief="flat", bd=0, padx=0, cursor="hand2",
-                       highlightthickness=2, highlightbackground=PAPER,
-                       highlightcolor=INK).pack(side="right")
+        self.tk.Label(
+            row,
+            text=f"Beta {__version__}",
+            font=self.fonts["small"],
+            fg=self.color["soft"],
+            bg=self.color["paper"],
+            bd=0,
+            padx=0,
+        ).pack(side="left")
+        for text, command in (
+            (self.t("language"), self.switch_language),
+            (self.t("light" if self.color is DARK else "dark"), self.switch_theme),
+        ):
+            self.tk.Button(
+                row,
+                text=text,
+                command=command,
+                font=self.fonts["small"],
+                fg=self.color["signal"],
+                bg=self.color["paper"],
+                activebackground=self.color["paper"],
+                activeforeground=self.color["signal_over"],
+                relief="flat",
+                bd=0,
+                padx=0,
+                cursor="hand2",
+                highlightthickness=2,
+                highlightbackground=self.color["paper"],
+                highlightcolor=self.color["ink"],
+            ).pack(side="right", padx=(self.px(16), 0))
 
-    def channel_strip(self, status=None):
-        """The whole story in one picture: which channels each side can use."""
+    def channel_strip(self, status=None, two_rows=False):
+        """Draws the 5 GHz channels. With two rows, returns a function to preview an index."""
         high = status.rules[1] if status and status.rules else None
-        mine = expand(high) if high is not None else set()
-        theirs = expand(ROUTERS_IN_EUROPE)
-        common = mine & theirs
+        now = expand(high) if high is not None else set()
         size, gap, group_gap = self.px(20), self.px(2), self.px(17)
-        canvas = self.tk.Canvas(self.page, width=self.px(self.WIDTH), height=self.px(158),
-                                bg=PAPER, highlightthickness=0)
-        canvas.pack(pady=(self.px(24), 0), anchor="w")
-        rows = ((self.t("row_camera"), mine, 0), (self.t("row_router"), theirs, self.px(54)))
-        for name, channels, top in rows:
-            canvas.create_text(0, top, text=name, anchor="nw", font=self.fonts["strong"], fill=INK)
+        second = self.px(54) if two_rows else 0
+        canvas = self.tk.Canvas(
+            self.page,
+            width=self.px(self.WIDTH),
+            height=second + self.px(104),
+            bg=self.color["paper"],
+            highlightthickness=0,
+        )
+        canvas.pack(pady=(self.px(20), 0), anchor="w")
+
+        def row(name, channels, top):
+            cells = {}
+            canvas.create_text(
+                0, top, text=name, anchor="nw", font=self.fonts["strong"], fill=self.color["ink"]
+            )
             left = 0
             for group in CHANNEL_GROUPS:
                 for channel in group:
-                    on = channel in channels
-                    color = SIGNAL if on else PAPER
-                    canvas.create_rectangle(
-                        left, top + self.px(20), left + size, top + self.px(38),
-                        fill=color, outline=SIGNAL if on else LINE)
+                    cells[channel] = canvas.create_rectangle(
+                        left, top + self.px(20), left + size, top + self.px(38)
+                    )
                     left += size + gap
                 left += group_gap
-        left, top = 0, self.px(96)
+            paint(cells, channels)
+            return cells
+
+        def paint(cells, channels):
+            for channel, cell in cells.items():
+                on = channel in channels
+                canvas.itemconfigure(
+                    cell,
+                    fill=self.color["signal"] if on else self.color["paper"],
+                    outline=self.color["signal"] if on else self.color["line"],
+                )
+
+        row(self.t("row_camera"), now, 0)
+        preview = row(self.t("row_new"), set(), second) if two_rows else None
+        left, top = 0, second + self.px(42)
         for group in CHANNEL_GROUPS:
             width = len(group) * (size + gap) - gap
-            canvas.create_text(left, top, text=str(group[0]), anchor="nw",
-                               font=self.fonts["small"], fill=SOFT)
-            canvas.create_text(left + width, top, text=str(group[-1]), anchor="ne",
-                               font=self.fonts["small"], fill=SOFT)
+            canvas.create_text(
+                left,
+                top,
+                text=str(group[0]),
+                anchor="nw",
+                font=self.fonts["small"],
+                fill=self.color["soft"],
+            )
+            canvas.create_text(
+                left + width,
+                top,
+                text=str(group[-1]),
+                anchor="ne",
+                font=self.fonts["small"],
+                fill=self.color["soft"],
+            )
             left += width + gap + group_gap
         if status is None:
-            text, color = self.t("common_unknown"), SOFT
+            text = self.t("strip_unknown")
         elif high is None:
-            text, color = self.t("common_undecoded"), SOFT
-        elif common:
-            text, color = self.t("common_some", channels=describe(common)), SIGNAL
+            text = self.t("strip_undecoded")
         else:
-            text, color = self.t("common_none"), BREAK
-        canvas.create_text(0, self.px(128), text=text, anchor="nw", font=self.fonts["strong"],
-                           fill=color)
+            text = self.t("strip_now", channels=describe(now) or self.t("none"))
+        first = canvas.create_text(
+            0,
+            second + self.px(72),
+            text=text,
+            anchor="nw",
+            font=self.fonts["strong"],
+            fill=self.color["soft"] if high is None else self.color["ink"],
+        )
+        lost = canvas.create_text(
+            0, second + self.px(72), anchor="nw", font=self.fonts["strong"], fill=self.color["warn"]
+        )
+
+        def show_index(index):
+            new = expand(rules_for(index)[1])
+            paint(preview, new)
+            added, gone = new - now, now - new
+            text = self.t("strip_adds", channels=describe(added)) if added else ""
+            canvas.itemconfigure(
+                first,
+                text=text or ("" if gone else self.t("strip_same")),
+                fill=self.color["signal"] if text else self.color["soft"],
+            )
+            canvas.itemconfigure(
+                lost, text=self.t("strip_loses", channels=describe(gone)) if gone else ""
+            )
+            canvas.coords(
+                lost, canvas.bbox(first)[2] + self.px(20) if text else 0, second + self.px(72)
+            )
+
+        return show_index
 
     # -- screens --
     def start(self):
@@ -744,53 +960,138 @@ class App:
             self.channel_strip(self.status)
 
     def result(self, status):
-        verdict = status.verdict
-        name = MODELS[status.model]
-        self.heading(self.t(f"{verdict}_title"), self.t(f"{verdict}_body", model=name))
-        self.channel_strip(status)
-        self.label(self.t("details", model=name, firmware=status.firmware, index=status.index),
-                   "small", SOFT)
-        if status.rules and not status.confirmed:
-            self.label(self.t("presumed"), "small", SOFT, pady=(2, 0))
-        again = (self.t("check_again"), self.do_check, False)
-        if verdict == "needs_fix":
-            self.buttons((self.t("fix"), lambda: self.show(self.confirm), True), again)
-        elif verdict == "already":
-            items = [(self.t("check_again"), self.do_check, True)]
-            if status.can_undo:
-                items.append((self.t("undo"), lambda: self.show(self.confirm_undo), False))
-            self.buttons(*items)
+        if status.writable:
+            self.choose(status)
         else:
+            self.heading(self.t("read_only_title"), self.t("read_only_body"))
+            self.channel_strip(status)
+            self.camera_details(status)
             made = self.buttons(
                 (self.t("copy"), lambda: self.copy(status, made[0]), True),
-                (self.t("open_github"),
-                 lambda: webbrowser.open(f"{PROJECT}/issues/new?template=camera-report.md"), False),
-                again)
+                (
+                    self.t("open_github"),
+                    lambda: webbrowser.open(f"{PROJECT}/issues/new?template=camera-report.md"),
+                    False,
+                ),
+                (self.t("check_again"), self.do_check, False),
+            )
         self.footer()
 
-    def confirm(self):
-        self.heading(self.t("confirm_title"), self.t("confirm_body"))
+    def camera_details(self, status):
+        self.label(
+            self.t(
+                "details", model=MODELS[status.model], firmware=status.firmware, index=status.index
+            ),
+            "small",
+            self.color["soft"],
+        )
+        if status.rules and not status.confirmed:
+            self.label(self.t("presumed"), "small", self.color["soft"], pady=(2, 0))
+
+    def choose(self, status):
+        self.heading(self.t("choose_title"), self.t("choose_body"))
+        current = region_of(status.index)
+        chosen = self.tk.StringVar(self.root, self.choice or current or "")
+        options = self.tk.Frame(self.page, bg=self.color["paper"])
+        options.pack(fill="x", pady=(self.px(14), 0))
+
+        def update():
+            self.choice = chosen.get()
+            index = REGIONS[self.choice]
+            radios[self.choice].focus_set()
+            preview(index)
+            same = index == status.index
+            made[0].configure(
+                state="disabled" if same else "normal",
+                bg=self.color["off"] if same else self.color["signal"],
+            )
+
+        radios = {}
+        for name in REGIONS:
+            text = self.t(name)
+            option = self.tk.Radiobutton(
+                options,
+                text=self.t("current", region=text) if name == current else text,
+                value=name,
+                variable=chosen,
+                command=update,
+                anchor="w",
+                font=self.fonts["body"],
+                fg=self.color["ink"],
+                bg=self.color["paper"],
+                activebackground=self.color["paper"],
+                activeforeground=self.color["ink"],
+                selectcolor=self.color["paper"],
+                highlightthickness=2,
+                highlightbackground=self.color["paper"],
+                highlightcolor=self.color["ink"],
+                bd=0,
+                cursor="hand2",
+                tristatevalue="-",
+            )
+            option.pack(fill="x")
+            radios[name] = option
+        preview = self.channel_strip(status, two_rows=True)
+        self.camera_details(status)
+        items = [(self.t("change"), lambda: self.show(self.confirm, chosen.get()), True)]
+        if status.can_undo:
+            items.append((self.t("undo"), lambda: self.show(self.confirm_undo), False))
+        made = self.buttons(*items, (self.t("check_again"), self.do_check, False))
+        if chosen.get():
+            update()
+        else:
+            made[0].configure(state="disabled", bg=self.color["off"])
+            radios[next(iter(REGIONS))].focus_set()
+
+    def confirm(self, region):
+        status, target = self.status, REGIONS[region]
+        self.label(self.t("confirm_title"), "title")
+        self.label(self.t("confirm_region", region=self.t(region)), "strong", pady=(10, 4))
+        for line in self.t("confirm_body").split("\n"):
+            self.label(line, pady=(4, 0))
+        if (status.model, status.firmware, target) not in TRIED:
+            self.label(self.t("confirm_untried"), "strong", self.color["warn"], pady=(12, 0))
         agreed = self.tk.BooleanVar(self.root, False)
 
         def toggle():
-            made[0].configure(state="normal" if agreed.get() else "disabled",
-                              bg=SIGNAL if agreed.get() else "#8FA3B5")
+            made[0].configure(
+                state="normal" if agreed.get() else "disabled",
+                bg=self.color["signal"] if agreed.get() else self.color["off"],
+            )
+
         box = self.tk.Checkbutton(
-            self.page, text=self.t("accept"), variable=agreed, command=toggle, anchor="w",
-            font=self.fonts["strong"], fg=INK, bg=PAPER, activebackground=PAPER, selectcolor=PAPER,
-            activeforeground=INK, highlightthickness=2, highlightbackground=PAPER,
-            highlightcolor=INK, bd=0, cursor="hand2")
+            self.page,
+            text=self.t("accept"),
+            variable=agreed,
+            command=toggle,
+            anchor="w",
+            font=self.fonts["strong"],
+            fg=self.color["ink"],
+            bg=self.color["paper"],
+            activebackground=self.color["paper"],
+            selectcolor=self.color["paper"],
+            activeforeground=self.color["ink"],
+            highlightthickness=2,
+            highlightbackground=self.color["paper"],
+            highlightcolor=self.color["ink"],
+            bd=0,
+            cursor="hand2",
+        )
         box.pack(fill="x", pady=(self.px(20), 0))
-        made = self.buttons((self.t("fix"), lambda: self.do_change(False), True),
-                            (self.t("back"), lambda: self.show(self.result, self.status), False))
+        made = self.buttons(
+            (self.t("change"), lambda: self.do_change(target), True),
+            (self.t("back"), lambda: self.show(self.result, status), False),
+        )
         toggle()
         box.focus_set()
         self.footer()
 
     def confirm_undo(self):
         self.heading(self.t("undo_title"), self.t("undo_body"))
-        made = self.buttons((self.t("undo"), lambda: self.do_change(True), True),
-                            (self.t("back"), lambda: self.show(self.result, self.status), False))
+        made = self.buttons(
+            (self.t("undo"), lambda: self.do_change(None), True),
+            (self.t("back"), lambda: self.show(self.result, self.status), False),
+        )
         made[1].focus_set()
         self.footer()
 
@@ -807,7 +1108,11 @@ class App:
         self.label(self.t(key, **values), pady=(10, 0))
         if key != "install_failed":
             self.label(self.t("nothing_changed"), pady=(10, 0))
-        retry = ("install", self.do_install) if key == "install_failed" else ("check_again", self.do_check)
+        retry = (
+            ("install", self.do_install)
+            if key == "install_failed"
+            else ("check_again", self.do_check)
+        )
         self.buttons((self.t(retry[0]), retry[1], True))
         self.footer()
 
@@ -823,8 +1128,9 @@ class App:
                 if isinstance(result, Problem):
                     self.show(self.problem, result.key, result.values)
                 elif isinstance(result, BaseException):
-                    self.show(self.problem, "unexpected",
-                              {"detail": str(result) or type(result).__name__})
+                    self.show(
+                        self.problem, "unexpected", {"detail": str(result) or type(result).__name__}
+                    )
                 else:
                     done(result)
         except queue.Empty:
@@ -841,14 +1147,15 @@ class App:
         self.show(self.busy, "reading")
 
         def done(status):
-            self.status = status
+            self.status, self.choice = status, None
             self.show(self.result, status)
+
         self.run(check, done)
 
-    def do_change(self, undo):
+    def do_change(self, target):
         self.changing = True
         self.show(self.busy, "writing", "writing_body")
-        self.run(lambda: change(undo), lambda result: self.show(self.changed, *result))
+        self.run(lambda: change(target), lambda result: self.show(self.changed, *result))
 
     def copy(self, status, button):
         self.root.clipboard_clear()
@@ -857,12 +1164,21 @@ class App:
 
     def switch_language(self):
         self.text = EN if self.text is ES else ES
+        self.redraw()
+
+    def switch_theme(self):
+        self.color = LIGHT if self.color is DARK else DARK
+        self.paint_window()
+        self.redraw()
+
+    def redraw(self):
         screen, args = self.current
         self.show(screen, *args)
 
     def close(self):
         if self.changing:
             from tkinter import messagebox
+
             messagebox.showwarning(self.root.title(), self.t("wait"))
             return
         self.root.after_cancel(self.timer)
@@ -904,11 +1220,14 @@ def main():
     try:
         import tkinter as tk
     except ImportError:
-        sys.exit("Python was installed without its window toolkit (tkinter).\n"
-                 "Windows and macOS: install Python from python.org. "
-                 "Debian and Ubuntu: sudo apt install python3-tk")
+        sys.exit(
+            "Python was installed without its window toolkit (tkinter).\n"
+            "Windows and macOS: install Python from python.org. "
+            "Debian and Ubuntu: sudo apt install python3-tk"
+        )
     if sys.platform == "win32":
         import ctypes
+
         try:
             ctypes.windll.shcore.SetProcessDpiAwareness(1)
         except (AttributeError, OSError):

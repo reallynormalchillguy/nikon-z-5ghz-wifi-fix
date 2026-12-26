@@ -14,7 +14,7 @@
 
 **Assumed, not proven**
 - The ZR firmware has not been analysed. Its table is taken to be the same as in the Z5 and Z8.
-- 6 is the value of a ZR sold in Europe. It matches the channels in Nikon's manual, but no European ZR has been read yet.
+- Each region's index is the factory value there. They match the channels in Nikon's manual, but only a ZR sold in Asia has been read.
 - Whether a firmware update keeps the value.
 
 ## Wi-Fi index table
@@ -44,8 +44,22 @@ Each order is a list of five numbers (the order and four parameters) inside a ve
 | `0xF005` | Set the Wi-Fi index (first parameter) | Only to change the region or go back |
 | `0xF004` | Set region and Wi-Fi index, **and reset other settings** | **Never** |
 
+## Regions offered
+
+Taken from Nikon's ZR manual and matched to the table above, always with the widest variant available.
+
+| Region | Index | Tried on a real ZR |
+|---|---|---|
+| Europe (except Armenia, Azerbaijan, Georgia), Cyprus, UK, Turkey, Israel, India | 6 | Yes |
+| Asia, most of Africa and the Middle East, Armenia, Guam, New Caledonia, Tahiti | 16 | Read only (its factory value) |
+| USA, Canada, Mexico, Australia, New Zealand, Fiji | 22 | No |
+| Other countries in the Americas | 24 | No |
+| Algeria, Azerbaijan, Egypt, Georgia, Morocco, Republic of the Congo | 10 | No |
+
+Indexes 17-19 and 25 are valid too, but Nikon's ZR manual has no region with those channels, so the tool does not offer them.
+
 ## Safety rules in the code
 
-- Only the exact model, firmware and starting value listed in `FIXES` can be changed.
-- The original value is saved before writing, and an existing backup is never overwritten.
+- Only cameras in `WRITABLE` can be changed, and only to an index in `REGIONS`.
+- The first value is saved before writing, and an existing backup is never overwritten.
 - The change is sent once. It is never retried, and an uncertain result is reported as uncertain.

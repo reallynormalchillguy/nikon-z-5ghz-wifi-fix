@@ -4,18 +4,21 @@
 
 Check your camera, press **Copy report** and paste it in a new issue. Reading is enough; please do not experiment with writing.
 
-## Adding a camera to the fix
+## Confirming a region
 
-All four are required:
+If you change a ZR V2.00 to a region that is not yet marked as tested, tell us how it went. If it survives a restart and the 5 GHz network works, it can be added to `TRIED`.
 
-1. **Nikon lists 5 GHz for that model in Europe.** Link the manual page.
-2. **The target value is known**, ideally read from a camera of that model bought in Europe.
-3. **The owner tested it on their own camera**, knowing the risks: the value survives a restart, the 5 GHz network is found, files transfer, and going back to the original region works.
-4. **The exact firmware version** is stated. A different version is a different entry.
+## Letting another camera be changed
 
-Then add a line to `FIXES` in `nikon_z_5ghz_wifi_fix.py`, update the tests, and update the table in both READMEs.
+All of these are required:
 
-Please do not add an option to choose the index by hand, and do not upload Nikon firmware, decrypted files or backups.
+1. **Nikon lists 5 GHz regions for that model.** Link the manual page, and check that the regions match `REGIONS`.
+2. **The owner tested it on their own camera**, knowing the risks: the value survives a restart, the 5 GHz network is found, files transfer, and going back to the original region works.
+3. **The exact firmware version** is stated. A different version is a different entry.
+
+Then add it to `WRITABLE` in `nikon_z_5ghz_wifi_fix.py`, update the tests, and update the table in both READMEs.
+
+Please do not add a box to type any index, and do not upload Nikon firmware, decrypted files or backups.
 
 ## Tests
 
