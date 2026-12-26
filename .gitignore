@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+dist/
+
+# Never publish these: camera backups and Nikon firmware
+*wifi_original.json
+.nikon-z-5ghz-wifi-fix/
+*.dec
+*.bin
