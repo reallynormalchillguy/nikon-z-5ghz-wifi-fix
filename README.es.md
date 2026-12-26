@@ -74,10 +74,32 @@ Es la opción más potente de la herramienta. El valor es el número que guarda 
 
 **Cómo se usa:** comprueba la cámara, pulsa **Elegir el valor a mano**, acepta los tres avisos y elige un valor de la lista.
 
-**Cómo saber qué valor necesitas:**
+### Valores que sospechamos
 
-1. Busca [un informe](../../issues) del mismo modelo, comprado donde usas la tuya y con el 5 GHz funcionando. Su `wifi_index` es la mejor pista.
-2. Si no hay ninguno, mira los [valores de cada modelo](docs/TECHNICAL.md#regions-of-each-model) (en inglés). Están deducidos de los manuales de Nikon, no probados.
+**Solo los dos marcados con ✅ se han visto en una cámara real.** Los demás son lo que sospechamos tras comparar los canales de los manuales de Nikon con la lista de valores.
+
+| Cámara | Europa | Asia | EE. UU., Canadá, México | Resto de América |
+| --- | --- | --- | --- | --- |
+| **ZR** | **6 ✅** | 16 ✅ | 22 ? | 24 ? |
+| Z5 II, Z6 III | 6 ? | 16 ? | 22 ? | 24 ? |
+| Z8 | 6 ? | 16 ? | 31 ? | 39 ? |
+| Z50 II | 10 ? | 16 ? | 22 ? | 24 ? |
+| Z f, Z9, Z6 II, Z7 II | 10 ? | sin 5 GHz | 22 ? | 24 ? |
+| Z5, Z fc | sin 5 GHz | sin 5 GHz | 22 ? | 24 ? |
+| Z30 | sin 5 GHz | sin 5 GHz | sin 5 GHz | sin 5 GHz |
+| Z6, Z7, Z50 | no se sabe | no se sabe | no se sabe | no se sabe |
+
+✅ visto en una ZR real · ? sospecha sin confirmar · "sin 5 GHz": Nikon no lo indica ahí para ese modelo
+
+Algunos países son distintos, como Ucrania, Georgia, India o Australia. Mira los [valores de cada modelo](docs/TECHNICAL.md#regions-of-each-model) (en inglés).
+
+### Puedes averiguar tu valor
+
+**No tienes que fiarte de esta tabla.** Puedes averiguar el valor de tu cámara tú mismo, con la herramienta, tu router y el manual de Nikon. Así se arregló la primera cámara, y casi todos los pasos son solo mirar.
+
+**[Sigue la guía paso a paso →](docs/ENCUENTRA-TU-VALOR.md)**
+
+### Los riesgos
 
 > **También es la opción más arriesgada.** Puede que la cámara simplemente rechace el valor. Pero si tu modelo entiende la orden de otra forma, podría dejar de funcionar bien y necesitar una reparación. Volver atrás usa esa misma orden, así que no está garantizado. Los canales de la lista se leyeron en el firmware de la Z5 y la Z8, y en otros modelos podrían ser distintos. Los valores del 29 en adelante solo se han visto en la Z8.
 

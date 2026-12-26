@@ -74,10 +74,32 @@ This is the tool's most powerful option. The value is the number that the camera
 
 **How to use it:** check the camera, press **Choose the value by hand**, accept the three warnings and choose a value from the list.
 
-**How to know which value you need:**
+### Suspected values
 
-1. Look for [a report](../../issues) from the same model, bought where you use yours and with 5 GHz working. Its `wifi_index` is the best clue.
-2. If there is none, see the [values of each model](docs/TECHNICAL.md#regions-of-each-model). They are deduced from Nikon's manuals, not tested.
+**Only the two marked ✅ have been seen on a real camera.** The rest are what we suspect after comparing the channels in Nikon's manuals with the list of values.
+
+| Camera | Europe | Asia | USA, Canada, Mexico | Rest of the Americas |
+| --- | --- | --- | --- | --- |
+| **ZR** | **6 ✅** | 16 ✅ | 22 ? | 24 ? |
+| Z5 II, Z6 III | 6 ? | 16 ? | 22 ? | 24 ? |
+| Z8 | 6 ? | 16 ? | 31 ? | 39 ? |
+| Z50 II | 10 ? | 16 ? | 22 ? | 24 ? |
+| Z f, Z9, Z6 II, Z7 II | 10 ? | no 5 GHz | 22 ? | 24 ? |
+| Z5, Z fc | no 5 GHz | no 5 GHz | 22 ? | 24 ? |
+| Z30 | no 5 GHz | no 5 GHz | no 5 GHz | no 5 GHz |
+| Z6, Z7, Z50 | unknown | unknown | unknown | unknown |
+
+✅ seen on a real ZR · ? suspected, not confirmed · "no 5 GHz": Nikon does not list it there for that model
+
+Some countries are different, such as Ukraine, Georgia, India or Australia. See the [values of each model](docs/TECHNICAL.md#regions-of-each-model).
+
+### You can find out your value
+
+**You do not have to trust this table.** You can work out your camera's value yourself, with the tool, your router and Nikon's manual. That is how the first camera was fixed, and almost every step only reads.
+
+**[Follow the step-by-step guide →](docs/FIND-YOUR-VALUE.md)**
+
+### The risks
 
 > **It is also the riskiest option.** The camera may simply reject the value. But if your model understands the command differently, it could stop working properly and need a repair. Going back uses the same command, so it is not guaranteed. The channels in the list were read from the Z5 and Z8 firmware, and may be different on other models. Values from 29 on have only been seen in the Z8.
 
