@@ -13,7 +13,7 @@
 - After `0xF005` with 6, the index read 6 and the 5 GHz network was found.
 
 **Assumed, not proven**
-- The ZR firmware has not been analysed. Its table is taken to be the same as in the Z5 and Z8.
+- Only the Z5 and Z8 firmware has been analysed. The table and `0xF005` are taken to be the same in the other models. The ZR behaves that way.
 - Each region's index is the factory value there. They match the channels in Nikon's manual, but only a ZR sold in Asia has been read.
 - Whether a firmware update keeps the value.
 
@@ -31,7 +31,21 @@
 | 23-24 | XT/0x59 | 1-11 | 36-64, 149-161 |
 | 25 | XT/0x57 | 1-13 | 36-64, 149-165 |
 
-In each group of three, the maximum width is 20, 40 and 80 MHz. For 23-24 it is 20 and 40; for 25 it is 80. The Z8 has further indexes from 29 up, which this tool does not decode.
+In each group of three, the maximum width is 20, 40 and 80 MHz. For 23-24 it is 20 and 40; for 25 it is 80.
+
+Only in the Z8 (all with 2.4 GHz channels 1-11, except 48-53, with 1-13):
+
+| Index | Internal rule | 5 GHz |
+|---|---|---|
+| 29-31 | XT/0x5A | 36-48, 100-116, 132-140, 149-165 |
+| 32-34 | XT/0x5B | 52-64, 100-116, 132-140, 149-165 |
+| 35-37 | XT/0x5C | 100-116, 132-140, 149-165 |
+| 38-39 | XT/0x5D | 36-48, 149-161 |
+| 40-41 | XT/0x5E | 52-64, 149-161 |
+| 42-44 | XT/0x5F | 52-64 |
+| 45-47 | XT/0x60 | 36-48 |
+| 48-50 | XT/0x61 | 52-64, 100-140, 149-165 |
+| 51-53 | XT/0x62 | 100-140, 149-165 |
 
 ## Service orders
 
@@ -44,22 +58,69 @@ Each order is a list of five numbers (the order and four parameters) inside a ve
 | `0xF005` | Set the Wi-Fi index (first parameter) | Only to change the region or go back |
 | `0xF004` | Set region and Wi-Fi index, **and reset other settings** | **Never** |
 
-## Regions offered
+## Regions of each model
 
-Taken from Nikon's ZR manual and matched to the table above, always with the widest variant available.
+Taken from each model's manual and matched to the table above, with the widest variant available. **They are different for each model: do not copy them.** The index of a region is deduced from its channels, except for a ZR sold in Asia, which was read from a real camera.
 
-| Region | Index | Tried on a real ZR |
-|---|---|---|
-| Europe (except Armenia, Azerbaijan, Georgia), Cyprus, UK, Turkey, Israel, India | 6 | Yes |
-| Asia, most of Africa and the Middle East, Armenia, Guam, New Caledonia, Tahiti | 16 | Read only (its factory value) |
-| USA, Canada, Mexico, Australia, New Zealand, Fiji | 22 | No |
-| Other countries in the Americas | 24 | No |
-| Algeria, Azerbaijan, Egypt, Georgia, Morocco, Republic of the Congo | 10 | No |
+**[ZR](https://onlinemanual.nikonimglib.com/zr/en/15-15.html), [Z5 II](https://onlinemanual.nikonimglib.com/z5II/en/compliance_information_385.html)**
 
-Indexes 17-19 and 25 are valid too, but Nikon's ZR manual has no region with those channels, so the tool does not offer them.
+| Region | Index |
+|---|---|
+| Europe (except Armenia, Azerbaijan, Georgia), UK, Israel, Turkey, India | 6 |
+| Asia, most of Africa and the Middle East, Armenia | 16 |
+| USA, Canada, Mexico, Australia, New Zealand, Fiji | 22 |
+| Other countries in the Americas | 24 |
+| Algeria, Azerbaijan, Egypt, Georgia, Morocco, Republic of the Congo | 10 |
+
+**[Z6 III](https://onlinemanual.nikonimglib.com/z6III/en/bluetooth_and_wi-fi_403.html)**: as above, but the last group is Algeria, Egypt, Morocco, Republic of the Congo and Ukraine.
+
+**[Z50 II](https://onlinemanual.nikonimglib.com/z50II/en/15-15.html)**
+
+| Region | Index |
+|---|---|
+| Europe, UK, Cyprus, Israel, Turkey, Algeria, Egypt, Morocco, Republic of the Congo | 10 |
+| Asia, most of Africa and the Middle East | 16 |
+| India | 6 |
+| USA, Canada, Mexico, Australia, New Zealand, Fiji | 22 |
+| Other countries in the Americas | 24 |
+
+**[Z f](https://onlinemanual.nikonimglib.com/zf/en/bluetooth_and_wi-fi_guid-06532284-9899-b3f6-ae6f-36f547f70f07_331.html), [Z9](https://onlinemanual.nikonimglib.com/z9/en/bluetooth_and_wi-fi_guid-05d29ed9-d695-0127-d42d-e2c4039eb887_313.html), [Z6 II, Z7 II](https://onlinemanual.nikonimglib.com/z7II_z6II/en/15_technical_notes_16.html)**
+
+| Region | Index |
+|---|---|
+| Europe, except Georgia | 10 |
+| Africa, Asia, Oceania (no 5 GHz) | 7 |
+| USA, Canada, Mexico | 22 |
+| Other countries in the Americas | 24 |
+| Georgia | 16 |
+
+**[Z5](https://onlinemanual.nikonimglib.com/z5/en/15_technical_notes_08.html), [Z fc](https://onlinemanual.nikonimglib.com/zfc/en/15-15.html)**
+
+| Region | Index |
+|---|---|
+| Africa, Asia, Bolivia, Europe, Oceania (no 5 GHz) | 7 |
+| USA, Canada, Mexico | 22 |
+| Other countries in the Americas | 24 |
+
+**[Z8](https://onlinemanual.nikonimglib.com/z8/en/bluetooth_and_wi-fi_392.html)**
+
+| Region | Index |
+|---|---|
+| Europe, UK, Israel, Turkey | 6 |
+| Asia, except the countries below | 16 |
+| USA, Canada, Mexico | 31 |
+| Other countries in the Americas | 39 |
+| Australia, New Zealand, Fiji | 22 |
+| Russia, Belarus, Kazakhstan, Ukraine | 10 |
+| India | 25 |
+| Africa, Middle East, Taiwan, Bangladesh, Pakistan, Bolivia (no 5 GHz) | 7 |
+
+The Z9, Z5, Z6 II and Z7 II manuals give 5180-5825 MHz for the USA without its gaps; the same gaps as in the Z f are assumed. Z6, Z7 and Z50 are only read because their regions outside the Americas are not confirmed. The Z30 has no 5 GHz.
 
 ## Safety rules in the code
 
-- Only cameras in `WRITABLE` can be changed, and only to an index in `REGIONS`.
+- The camera can be changed only to a region in `REGIONS` for its own model, never to any number.
+- Its current value must match one of those regions. If not, the table may not apply to it, and it is only read.
+- A camera that is not in `TESTED` shows a specific warning, and its owner has to accept it.
 - The first value is saved before writing, and an existing backup is never overwritten.
 - The change is sent once. It is never retried, and an uncertain result is reported as uncertain.

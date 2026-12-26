@@ -2,8 +2,9 @@
 """Fix 5 GHz Wi-Fi on imported Nikon Z cameras. Double-click to open.
 
 Shows which Wi-Fi channels the camera may use, and changes its Wi-Fi region to
-the place where you use it. Checking only reads. Changing is offered only for
-cameras on which it has been tested (see WRITABLE). No firmware is modified.
+the place where you use it. Checking only reads. Cameras on which nobody has
+tried the change yet can be changed too, after a clear warning. No firmware is
+modified.
 
 Needs Python 3.10+. The first time, it offers to download its USB component,
 nzlang by Vladislav Sorokin (MIT), into its own folder.
@@ -29,7 +30,7 @@ import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 
-__version__ = "0.3.4b1"
+__version__ = "0.4.0b1"
 PROJECT = "https://github.com/reallynormalchillguy/nikon-z-5ghz-wifi-fix"
 FOLDER = Path.home() / ".nikon-z-5ghz-wifi-fix"
 NZLANG = "1.1.3"  # exact on purpose: we use internal functions of this version
@@ -38,15 +39,46 @@ MIN_BATTERY = 30
 
 # ---------------------------------------------------------------- cameras ----
 
-# Model and firmware whose region can be changed: tested on a real camera.
-# Do not add a camera because it "should" work: see CONTRIBUTING.md.
-WRITABLE = {("ZR", "2.00")}
-
-# The regions Nikon lists for those cameras, and the Wi-Fi index of each one.
-REGIONS = {"europe": 6, "asia": 16, "north_america": 22, "americas": 24, "georgia": 10}
+# Model and firmware on which the change has worked on a real camera.
+TESTED = {("ZR", "2.00")}
 
 # Changes that somebody has actually made on a real camera: model, firmware, new index.
 TRIED = {("ZR", "2.00", 6)}
+
+# The regions in Nikon's manual for each model, and the Wi-Fi index with those channels.
+# They differ: "Europe" is 6 on a ZR and 10 on a Z f. Never copy them between models.
+# Models that are missing here are only read. Sources in docs/TECHNICAL.md.
+_ZR = {"europe": 6, "asia": 16, "north_america": 22, "americas": 24, "georgia": 10}
+_ZF = {"europe_only": 10, "asia_africa_oceania": 7, "usa": 22, "americas": 24, "georgia_only": 16}
+_Z5 = {"all_but_americas": 7, "usa": 22, "americas": 24}
+REGIONS = {
+    "ZR": _ZR,
+    "Z5II": _ZR,
+    "Z6III": {"europe": 6, "asia": 16, "north_america": 22, "americas": 24, "ukraine": 10},
+    "Z50II": {
+        "europe_north_africa": 10,
+        "asia": 16,
+        "india": 6,
+        "north_america": 22,
+        "americas": 24,
+    },
+    "Z8": {
+        "europe_turkey_israel": 6,
+        "asia_z8": 16,
+        "usa": 31,
+        "americas": 39,
+        "australia": 22,
+        "ukraine_russia": 10,
+        "india": 25,
+        "africa_z8": 7,
+    },
+    "ZF": _ZF,
+    "Z9": _ZF,
+    "Z6II": _ZF,
+    "Z7II": _ZF,
+    "Z5": _Z5,
+    "ZFC": _Z5,
+}
 
 # Firmware in which the table below was read directly.
 ANALYSED = {("Z5", "1.50"), ("Z8", "3.12")}
@@ -82,6 +114,16 @@ _RULES = (
     (range(20, 23), "1-11", "36-64, 100-116, 132-140, 149-165"),
     (range(23, 25), "1-11", "36-64, 149-161"),
     (range(25, 26), "1-13", "36-64, 149-165"),
+    # From here on, only seen in the Z8.
+    (range(29, 32), "1-11", "36-48, 100-116, 132-140, 149-165"),
+    (range(32, 35), "1-11", "52-64, 100-116, 132-140, 149-165"),
+    (range(35, 38), "1-11", "100-116, 132-140, 149-165"),
+    (range(38, 40), "1-11", "36-48, 149-161"),
+    (range(40, 42), "1-11", "52-64, 149-161"),
+    (range(42, 45), "1-11", "52-64"),
+    (range(45, 48), "1-11", "36-48"),
+    (range(48, 51), "1-13", "52-64, 100-140, 149-165"),
+    (range(51, 54), "1-13", "100-140, 149-165"),
 )
 CHANNEL_GROUPS = (range(36, 65, 4), range(100, 145, 4), range(149, 166, 4))
 
@@ -106,8 +148,12 @@ def expand(ranges: str) -> set[int]:
     return {ch for group in CHANNEL_GROUPS for ch in group if any(a <= ch <= b for a, b in spans)}
 
 
-def region_of(index: int) -> str | None:
-    return next((name for name, value in REGIONS.items() if value == index), None)
+def region_of(model: str, index: int) -> str | None:
+    """The region of this model with the same channels as the index."""
+    rules = rules_for(index)
+    if rules is None:
+        return None
+    return next((n for n, i in REGIONS.get(model, {}).items() if rules_for(i) == rules), None)
 
 
 # ----------------------------------------------------------------- backup ----
@@ -342,13 +388,25 @@ class Status:
         return rules_for(self.index)
 
     @property
+    def tested(self) -> bool:
+        return (self.model, self.firmware) in TESTED
+
+    @property
+    def region_name(self) -> str | None:
+        return region_of(self.model, self.index)
+
+    @property
     def writable(self) -> bool:
-        return (self.model, self.firmware) in WRITABLE and self.rules is not None
+        """Untested cameras must hold a value that Nikon's manual explains.
+
+        If they do not, the table may not apply to them, so they are only read.
+        """
+        return self.model in REGIONS and self.region_name is not None
 
     @property
     def confirmed(self) -> bool:
         """Is the channel table backed by this exact model and firmware?"""
-        return (self.model, self.firmware) in WRITABLE | ANALYSED
+        return (self.model, self.firmware) in TESTED | ANALYSED
 
     @property
     def can_undo(self) -> bool:
@@ -362,6 +420,7 @@ class Status:
                 f"firmware:     {self.firmware}",
                 f"region:       {self.region}",
                 f"wifi_index:   {self.index}",
+                f"first_index:  {self.index if self.original is None else self.original}",
                 f"tool:         {__version__}",
                 f"system:       {platform.system()}",
                 "bought in:    (country, please fill in)",
@@ -402,14 +461,14 @@ def check() -> Status:
 def change(target: int | None) -> tuple[str, str]:
     """Write once, after repeating every check on the camera connected now.
 
-    target is the index of one of REGIONS, or None to go back to the original.
+    target is the index of one of the model's REGIONS, or None to go back to the original.
     Returns ("changed" | "rejected" | "unsure", detail).
     """
 
     def work(camera, model, firmware):
         status, path = _read_status(camera, model, firmware)
         if not status.writable:
-            raise Problem("not_tested")
+            raise Problem("read_only")
         if path is None:
             raise Problem("no_serial")
         if target is None:
@@ -417,7 +476,7 @@ def change(target: int | None) -> tuple[str, str]:
                 raise Problem("no_backup")
             new = status.original
         else:
-            if target not in REGIONS.values() or target == status.index:
+            if target not in REGIONS[model].values() or target == status.index:
                 raise Problem("not_expected", index=status.index)
             if path.exists() and status.original is None:
                 raise Problem("no_backup")
@@ -485,11 +544,26 @@ EN = {
     "north_america": "USA, Canada, Mexico, Australia, New Zealand",
     "americas": "Rest of the Americas",
     "georgia": "Georgia, Azerbaijan, Algeria, Egypt, Morocco",
+    "ukraine": "Ukraine, Algeria, Egypt, Morocco",
+    "europe_north_africa": "Europe, UK, Turkey, Israel, Algeria, Egypt, Morocco",
+    "india": "India",
+    "europe_only": "Europe",
+    "asia_africa_oceania": "Asia, Africa, Oceania",
+    "usa": "USA, Canada, Mexico",
+    "georgia_only": "Georgia",
+    "all_but_americas": "Europe, Asia, Africa, Oceania",
+    "europe_turkey_israel": "Europe, UK, Turkey, Israel",
+    "ukraine_russia": "Ukraine, Russia, Belarus, Kazakhstan",
+    "australia": "Australia, New Zealand, Fiji",
+    "asia_z8": "Asia, except India, Taiwan, Pakistan, Bangladesh",
+    "africa_z8": "Africa, Middle East, Taiwan, Pakistan, Bangladesh",
     "current": "{region} (now)",
+    "untested": "Not tested on this camera yet. You can try it at your own risk.",
     "change": "Change region",
-    "read_only_title": "No tested fix for this camera yet",
-    "read_only_body": "This tool only reads it. You can help by posting its report on GitHub. The "
-    "report has no serial number.",
+    "read_only_title": "This camera can only be read",
+    "read_only_body": "There is not enough information to know which value belongs to each region on "
+    "this model. You can help by posting its report on GitHub. The report has no "
+    "serial number.",
     "undo": "Go back to the original region",
     "copy": "Copy report",
     "copied": "Report copied",
@@ -498,11 +572,15 @@ EN = {
     "confirm_region": "New region: {region}",
     "confirm_untried": "Nobody has reported this exact change on a real camera yet. The camera "
     "should accept it, but you would be the first.",
-    "confirm_body": "This is a beta, tested on very few cameras. You use it at your own risk.\n"
+    "confirm_body": "This is a beta, with no guarantee. You use it at your own risk.\n"
     "It changes one internal setting and may affect your warranty.\n"
     "Choose the place where you are. Other channels may not be allowed there.\n"
     "Charge the battery, and leave the cable alone until it finishes.",
+    "confirm_untested": "Nobody has tried this on a Nikon {model} with firmware {firmware}. The camera "
+    "may reject the change. If it understands the command differently, it could "
+    "stop working properly and need a repair.",
     "accept": "I use the camera in this region and accept the risk",
+    "accept_untested": "I use it in this region, and I want to try even though it is not tested",
     "undo_title": "Go back to the original region?",
     "undo_body": "The camera will return to the value it had before you first used this tool. Leave "
     "the cable alone until it finishes.",
@@ -520,7 +598,7 @@ EN = {
     "to wake it.",
     "many_cameras": "More than one Nikon is connected. Leave only one.",
     "unknown_model": "This tool does not know the camera '{model}', so it has done nothing.",
-    "not_tested": "There is no tested change for this model and firmware.",
+    "read_only": "This camera can only be read, not changed.",
     "not_expected": "The camera's Wi-Fi index is {index}, so this change does not apply.",
     "no_serial": "The camera hides its serial number, so its original value cannot be saved safely.",
     "no_backup": "There is no valid copy of this camera's original value on this computer.",
@@ -567,11 +645,26 @@ ES = {
     "north_america": "EE. UU., Canadá, México, Australia, Nueva Zelanda",
     "americas": "Resto de América",
     "georgia": "Georgia, Azerbaiyán, Argelia, Egipto, Marruecos",
+    "ukraine": "Ucrania, Argelia, Egipto, Marruecos",
+    "europe_north_africa": "Europa, Reino Unido, Turquía, Israel, Argelia, Egipto, Marruecos",
+    "india": "India",
+    "europe_only": "Europa",
+    "asia_africa_oceania": "Asia, África, Oceanía",
+    "usa": "EE. UU., Canadá, México",
+    "georgia_only": "Georgia",
+    "all_but_americas": "Europa, Asia, África, Oceanía",
+    "europe_turkey_israel": "Europa, Reino Unido, Turquía, Israel",
+    "ukraine_russia": "Ucrania, Rusia, Bielorrusia, Kazajistán",
+    "australia": "Australia, Nueva Zelanda, Fiyi",
+    "asia_z8": "Asia, menos India, Taiwán, Pakistán, Bangladés",
+    "africa_z8": "África, Oriente Medio, Taiwán, Pakistán, Bangladés",
     "current": "{region} (ahora)",
+    "untested": "Sin probar todavía en esta cámara. Puedes intentarlo bajo tu responsabilidad.",
     "change": "Cambiar región",
-    "read_only_title": "Aún no hay un arreglo probado para esta cámara",
-    "read_only_body": "La herramienta solo la lee. Puedes ayudar publicando su informe en GitHub. "
-    "El informe no lleva número de serie.",
+    "read_only_title": "Esta cámara solo se puede leer",
+    "read_only_body": "Faltan datos para saber qué valor corresponde a cada región en este modelo. "
+    "Puedes ayudar publicando su informe en GitHub. El informe no lleva número de "
+    "serie.",
     "undo": "Volver a la región original",
     "copy": "Copiar informe",
     "copied": "Informe copiado",
@@ -580,11 +673,15 @@ ES = {
     "confirm_region": "Región nueva: {region}",
     "confirm_untried": "Nadie ha contado todavía este cambio exacto en una cámara real. La cámara "
     "debería aceptarlo, pero serías la primera persona.",
-    "confirm_body": "Es una beta probada en muy pocas cámaras. La usas bajo tu responsabilidad.\n"
+    "confirm_body": "Es una beta sin ninguna garantía. La usas bajo tu responsabilidad.\n"
     "Cambia un ajuste interno y puede afectar a la garantía.\n"
     "Elige el lugar donde estás. Otros canales pueden no estar permitidos allí.\n"
     "Carga la batería y no toques el cable hasta que termine.",
+    "confirm_untested": "Nadie ha probado esto en una Nikon {model} con firmware {firmware}. Puede que "
+    "la cámara rechace el cambio. Si entiende la orden de otra forma, podría "
+    "dejar de funcionar bien y necesitar una reparación.",
     "accept": "Uso la cámara en esta región y acepto el riesgo",
+    "accept_untested": "La uso en esta región y quiero probar aunque no esté comprobado",
     "undo_title": "¿Volver a la región original?",
     "undo_body": "La cámara recuperará el valor que tenía antes de usar esta herramienta por primera "
     "vez. No toques el cable hasta que termine.",
@@ -602,7 +699,7 @@ ES = {
     "disparador a medias para despertarla.",
     "many_cameras": "Hay más de una Nikon conectada. Deja solo una.",
     "unknown_model": "Esta herramienta no conoce la cámara '{model}' y no ha hecho nada.",
-    "not_tested": "No hay un cambio probado para este modelo y firmware.",
+    "read_only": "Esta cámara solo se puede leer, no cambiar.",
     "not_expected": "El índice Wi-Fi de la cámara es {index}, así que este cambio no procede.",
     "no_serial": "La cámara oculta su número de serie y no se puede guardar su valor original con "
     "seguridad.",
@@ -955,7 +1052,7 @@ class App:
 
     def choose(self, status):
         self.heading(self.t("choose_title"), self.t("choose_body"))
-        current = region_of(status.index)
+        current, regions = status.region_name, REGIONS[status.model]
         chosen = self.tk.StringVar(self.root, self.choice or "")
         options = self.tk.Frame(self.page, bg=self.color["paper"])
         options.pack(fill="x", pady=(self.px(14), 0))
@@ -964,7 +1061,7 @@ class App:
             """Compare only when a region other than the current one is chosen."""
             self.choice = chosen.get() or None
             is_new = self.choice is not None and self.choice != current
-            preview(REGIONS[self.choice] if is_new else None)
+            preview(regions[self.choice] if is_new else None)
             made[0].configure(
                 state="normal" if is_new else "disabled",
                 bg=self.color["signal" if is_new else "off"],
@@ -972,7 +1069,7 @@ class App:
             (radios[self.choice] if self.choice else self.page).focus_set()
 
         radios = {}
-        for name in REGIONS:
+        for name in regions:
             text = self.t(name)
             option = self.tk.Radiobutton(
                 options,
@@ -998,20 +1095,32 @@ class App:
             radios[name] = option
         preview = self.channel_table(status, two_rows=True)
         self.camera_details(status)
+        if not status.tested:
+            self.label(self.t("untested"), "strong", self.color["warn"], pady=(12, 0))
         items = [(self.t("change"), lambda: self.show(self.confirm, chosen.get()), True)]
         if status.can_undo:
             items.append((self.t("undo"), lambda: self.show(self.confirm_undo), False))
+        if not status.tested:
+            items.append((self.t("copy"), lambda: self.copy(status, made[-2]), False))
         made = self.buttons(*items, (self.t("check_again"), self.do_check, False))
         update()
 
     def confirm(self, region):
-        status, target = self.status, REGIONS[region]
+        status = self.status
+        target = REGIONS[status.model][region]
         self.label(self.t("confirm_title"), "title")
         self.label(self.t("confirm_region", region=self.t(region)), "strong", pady=(10, 4))
         for line in self.t("confirm_body").split("\n"):
             self.label(line, pady=(4, 0))
-        if (status.model, status.firmware, target) not in TRIED:
-            self.label(self.t("confirm_untried"), "strong", self.color["warn"], pady=(12, 0))
+        warning = None
+        if not status.tested:
+            warning = self.t(
+                "confirm_untested", model=MODELS[status.model], firmware=status.firmware or "?"
+            )
+        elif (status.model, status.firmware, target) not in TRIED:
+            warning = self.t("confirm_untried")
+        if warning:
+            self.label(warning, "strong", self.color["warn"], pady=(12, 0))
         agreed = self.tk.BooleanVar(self.root, False)
 
         def toggle():
@@ -1022,7 +1131,7 @@ class App:
 
         box = self.tk.Checkbutton(
             self.page,
-            text=self.t("accept"),
+            text=self.t("accept" if status.tested else "accept_untested"),
             variable=agreed,
             command=toggle,
             anchor="w",
