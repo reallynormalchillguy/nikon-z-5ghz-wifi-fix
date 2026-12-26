@@ -315,6 +315,8 @@ def test_window_from_check_to_undo(plug, app):
     app.press("check")
     assert app.found()[tool.EN["change"]].cget("state") == "disabled", "no new region chosen yet"
     app.found()[tool.EN["europe"]].invoke()
+    labels = [w.cget("text") for w in app.page.winfo_children() if w.winfo_class() == "Label"]
+    assert tool.EN["europe_note"] in labels
     app.press("change")
     assert app.found()[tool.EN["change"]].cget("state") == "disabled"
     app.found()[tool.EN["change"]].invoke()
