@@ -115,12 +115,13 @@ Taken from each model's manual and matched to the table above, with the widest v
 | India | 25 |
 | Africa, Middle East, Taiwan, Bangladesh, Pakistan, Bolivia (no 5 GHz) | 7 |
 
-The Z9, Z5, Z6 II and Z7 II manuals give 5180-5825 MHz for the USA without its gaps; the same gaps as in the Z f are assumed. Z6, Z7 and Z50 are only read because their regions outside the Americas are not confirmed. The Z30 has no 5 GHz.
+The Z9, Z5, Z6 II and Z7 II manuals give 5180-5825 MHz for the USA without its gaps; the same gaps as in the Z f are assumed. Z6, Z7 and Z50 have no list because their regions outside the Americas are not confirmed; their value can only be chosen by hand. The Z30 has no 5 GHz.
 
 ## Safety rules in the code
 
-- The camera can be changed only to a region in `REGIONS` for its own model, never to any number.
-- Its current value must match one of those regions. If not, the table may not apply to it, and it is only read.
+- Regions are offered only from the list of that model in `REGIONS`, and only if the value the camera had at first matches one of them. If not, the list may not apply to it.
+- By hand, any index in the tables above can be chosen, on any Nikon Z. Other numbers are never written: the two firmwares analysed reject them, but nobody knows what another model would do with a number that is not in its table.
+- Cameras that are not a Nikon Z are never put in service mode.
 - A camera that is not in `TESTED` shows a specific warning, and its owner has to accept it.
 - The first value is saved before writing, and an existing backup is never overwritten.
 - The change is sent once. It is never retried, and an uncertain result is reported as uncertain.

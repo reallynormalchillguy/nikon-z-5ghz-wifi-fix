@@ -52,15 +52,26 @@ Las de los demás modelos están en [docs/TECHNICAL.md](docs/TECHNICAL.md#region
 | Z6 II, Z7 II | cualquiera | [Según la región](https://onlinemanual.nikonimglib.com/z7II_z6II/en/15_technical_notes_16.html) | ⚠️ Sin probar | ⚠️ Sin probar, puedes intentarlo |
 | Z5 | cualquiera | [Solo en América](https://onlinemanual.nikonimglib.com/z5/en/15_technical_notes_08.html) | ⚠️ Sin probar | ⚠️ Sin probar, puedes intentarlo ¹ ² |
 | Z fc | cualquiera | [Solo en América](https://onlinemanual.nikonimglib.com/zfc/en/15-15.html) | ⚠️ Sin probar | ⚠️ Sin probar, puedes intentarlo ² |
-| Z6, Z7, Z50 | cualquiera | Regiones sin confirmar | ⚠️ Sin probar | 🔒 Solo lectura |
-| Z30 | cualquiera | [No](https://onlinemanual.nikonimglib.com/z30/en/15-15.html) | ⚠️ Sin probar | 🔒 Solo lectura |
+| Z6, Z7, Z50 | cualquiera | Regiones sin confirmar | ⚠️ Sin probar | 🔎 Solo a mano |
+| Z30 | cualquiera | [No](https://onlinemanual.nikonimglib.com/z30/en/15-15.html) | ⚠️ Sin probar | 🔎 Solo a mano |
+| Cualquier otra Nikon Z | cualquiera | Se desconoce | ⚠️ Sin probar | 🔎 Solo a mano |
 
-✅ funcionó en una cámara real · ⚠️ nadie lo ha confirmado, la herramienta avisa y tú decides · 🔒 la herramienta no escribe
+✅ funcionó en una cámara real · ⚠️ nadie lo ha confirmado, la herramienta avisa y tú decides · 🔎 sin lista de regiones, tú eliges el valor
 
 ¹ El firmware de la Z8 (3.12) y el de la Z5 (1.50) tienen la misma orden y la misma tabla de regiones. Nunca se ha probado en una real.
 ² Nikon solo indica 5 GHz para este modelo en América, así que elegir Europa o Asia no te dará 5 GHz.
 
-Una cámara marcada con ⚠️ también se queda en solo lectura si su valor actual no coincide con ninguna región de su manual, porque entonces la tabla podría no servir para ella.
+Una cámara marcada con ⚠️ también se trata como 🔎 si su valor actual no coincide con ninguna región de su manual, porque entonces la lista podría no servir para ella.
+
+### Si tu cámara no tiene lista de regiones
+
+**Elegir el valor a mano** muestra todos los valores cuyos canales se conocen, y funciona con cualquier Nikon Z. Está pensado para quien lo haya investigado. Para encontrar el valor correcto:
+
+1. Busca [un informe](../../issues) del mismo modelo, comprado donde usas la tuya y con el 5 GHz funcionando. Su `wifi_index` es la mejor pista.
+2. Si no hay ninguno, busca en el manual de tu modelo los canales de 5 GHz de tu país y compáralos con [la tabla de valores](docs/TECHNICAL.md) (en inglés).
+3. Comprueba la cámara, elige el valor y cuéntanos cómo ha ido. Así es como una cámara consigue su lista.
+
+Es la forma más arriesgada de usar la herramienta: nadie ha comprobado que ese valor sea el correcto para tu cámara.
 
 ## Antes de usarla
 

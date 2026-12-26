@@ -250,12 +250,12 @@ def test_only_listed_regions_can_be_written(plug, target):
 @pytest.mark.parametrize(
     "camera,key",
     [
-        (dict(model="NIKON Z 30", version="V1.20", wifi=7), "read_only"),
-        (dict(model="Z 6", version="V3.80"), "read_only"),
-        (dict(model="Z f", version="V2.00", wifi=6), "read_only"),
-        (dict(model="Z5_2", version="V1.20", wifi=12), "read_only"),
-        (dict(wifi=7), "read_only"),
-        (dict(wifi=60), "read_only"),
+        (dict(model="NIKON Z 30", version="V1.20", wifi=7), "no_regions"),
+        (dict(model="Z 6", version="V3.80"), "no_regions"),
+        (dict(model="Z f", version="V2.00", wifi=6), "no_regions"),
+        (dict(model="Z5_2", version="V1.20", wifi=12), "no_regions"),
+        (dict(wifi=7), "no_regions"),
+        (dict(wifi=60), "no_regions"),
         (dict(wifi=6), "not_expected"),
         (dict(serial="0000000"), "no_serial"),
         (dict(serial=None), "no_serial"),
@@ -280,6 +280,45 @@ def test_untested_cameras_can_be_changed_with_their_own_values(plug):
     assert tool.change(10) == ("changed", "10")
     assert "first_index:  7" in tool.check().report()
     assert tool.change(None) == ("changed", "7") and fake.writes == [10, 7]
+
+
+@pytest.mark.parametrize("target", [0, 11, 12, 13, 26, 28, 54, 255, -1, 16])
+def test_by_hand_only_accepts_values_with_known_channels(plug, target):
+    fake = plug(FakeCamera())
+    assert problem(tool.change, target, True) == "not_expected"
+    assert not fake.writes and not tool.FOLDER.exists()
+
+
+@pytest.mark.parametrize(
+    "model,first", [("Z 6", 7), ("Z 30", 7), ("Z9_2", 16), ("Z 70", 60), ("ZR", 7)]
+)
+def test_by_hand_works_on_any_nikon_z_and_can_be_undone(plug, model, first):
+    fake = plug(FakeCamera(model, "V1.00", wifi=first))
+    assert not tool.check().writable
+    assert tool.change(4, True) == ("changed", "4")
+    assert not tool.check().writable and tool.check().can_undo
+    assert tool.change(None) == ("changed", str(first)) and fake.writes == [4, first]
+
+
+def test_regions_are_still_offered_after_a_value_chosen_by_hand(plug):
+    fake = plug(FakeCamera())
+    assert tool.change(7, True) == ("changed", "7")
+    assert tool.check().writable
+    assert tool.change(6) == ("changed", "6") and fake.writes == [7, 6]
+
+
+@pytest.mark.parametrize(
+    "camera,key", [(dict(serial=None), "no_serial"), (dict(battery=20), "low_battery")]
+)
+def test_by_hand_keeps_the_other_checks(plug, camera, key):
+    fake = plug(FakeCamera(**camera))
+    assert problem(tool.change, 4, True) == key and not fake.writes
+
+
+@pytest.mark.parametrize("name", ["D850", "Z", "ZX", "COOLPIX P1000", "Df", None, ""])
+def test_only_nikon_z(name):
+    assert not tool.is_nikon_z(tool.normalise_model(name))
+    assert all(tool.is_nikon_z(model) for model in tool.MODELS)
 
 
 def test_unknown_model_never_enters_service_mode(plug):
@@ -400,10 +439,42 @@ def test_window_writes_the_region_that_was_chosen(plug, app):
     assert fake.writes == [22]
 
 
-def test_window_only_reads_cameras_without_data(plug, app):
-    plug(FakeCamera("Z 6", "V3.80"))
+def pick_value(app, value):
+    pending = [app.page]
+    while pending:
+        widget = pending.pop()
+        pending += widget.winfo_children()
+        if widget.winfo_class() == "Listbox":
+            widget.selection_clear(0, "end")
+            widget.selection_set(tool.KNOWN_VALUES.index(value))
+            widget.event_generate("<<ListboxSelect>>")
+            app.root.update()
+            return
+    pytest.fail("no list")
+
+
+@pytest.mark.parametrize("model,first", [("Z 6", 7), ("Z 70", 60), ("ZR", 16)])
+def test_window_by_hand(plug, app, model, first):
+    fake = plug(FakeCamera(model, "V2.00", wifi=first))
     app.press("check")
-    assert tool.EN["change"] not in app.found() and tool.EN["copy"] in app.found()
+    assert (tool.EN["change"] in app.found()) == (model == "ZR")
+    app.press("by_hand")
+    assert app.found()[tool.EN["change_value"]].cget("state") == "disabled"
+    pick_value(app, 10)
+    app.found()[tool.EN["dark"]].invoke()  # the chosen value stays
+    app.press("change_value")
+    app.press("back")
+    app.press("change_value")
+    app.found()[tool.EN["change_value"]].invoke()
+    app.root.update()
+    assert not fake.writes, "changed without accepting the risk"
+    app.found()[tool.EN["accept_by_hand"]].invoke()
+    app.press("change_value")
+    assert fake.writes == [10]
+    app.press("check_again")
+    app.press("undo")
+    app.press("undo")
+    assert fake.writes == [10, first]
 
 
 def test_window_warns_before_changing_an_untested_camera(plug, app):

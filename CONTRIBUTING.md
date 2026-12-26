@@ -15,7 +15,11 @@ A camera moves to `TESTED` when its owner confirms, with the exact firmware vers
 1. **Nikon's manual for that model lists its Wi-Fi frequencies by region.** Link the page in docs/TECHNICAL.md.
 2. **Each region is matched to the index with exactly those channels.** Do not copy the list of another model.
 
-Please do not add a box to type any index, and do not upload Nikon firmware, decrypted files or backups.
+## Adding a value
+
+If a camera reports a `wifi_index` that is not in the table, add it to `_RULES` with its 2.4 and 5 GHz channels and say where they come from. It can then be chosen by hand too.
+
+Please do not add a box to type any number, and do not upload Nikon firmware, decrypted files or backups.
 
 ## Tests
 

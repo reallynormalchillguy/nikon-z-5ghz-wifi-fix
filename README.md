@@ -52,15 +52,26 @@ The other models are in [docs/TECHNICAL.md](docs/TECHNICAL.md#regions-of-each-mo
 | Z6 II, Z7 II | any | [Depends on the region](https://onlinemanual.nikonimglib.com/z7II_z6II/en/15_technical_notes_16.html) | ⚠️ Not tested | ⚠️ Not tested, you can try |
 | Z5 | any | [The Americas only](https://onlinemanual.nikonimglib.com/z5/en/15_technical_notes_08.html) | ⚠️ Not tested | ⚠️ Not tested, you can try ¹ ² |
 | Z fc | any | [The Americas only](https://onlinemanual.nikonimglib.com/zfc/en/15-15.html) | ⚠️ Not tested | ⚠️ Not tested, you can try ² |
-| Z6, Z7, Z50 | any | Regions not confirmed | ⚠️ Not tested | 🔒 Read only |
-| Z30 | any | [No](https://onlinemanual.nikonimglib.com/z30/en/15-15.html) | ⚠️ Not tested | 🔒 Read only |
+| Z6, Z7, Z50 | any | Regions not confirmed | ⚠️ Not tested | 🔎 By hand only |
+| Z30 | any | [No](https://onlinemanual.nikonimglib.com/z30/en/15-15.html) | ⚠️ Not tested | 🔎 By hand only |
+| Any other Nikon Z | any | Unknown | ⚠️ Not tested | 🔎 By hand only |
 
-✅ worked on a real camera · ⚠️ nobody has confirmed it, the tool warns you and lets you decide · 🔒 the tool does not write
+✅ worked on a real camera · ⚠️ nobody has confirmed it, the tool warns you and lets you decide · 🔎 no list of regions, you choose the value yourself
 
 ¹ The firmware of the Z8 (3.12) and the Z5 (1.50) has the same command and region table. Never tried on a real one.
 ² Nikon lists 5 GHz for this model only in the Americas, so choosing Europe or Asia will not give you 5 GHz.
 
-A camera marked ⚠️ is also only read if its current value does not match any region in its manual, because then the table may not apply to it.
+A camera marked ⚠️ is also treated as 🔎 if its current value does not match any region in its manual, because then the list may not apply to it.
+
+### If your camera has no list of regions
+
+**Choose the value by hand** shows every value whose channels are known, and works on any Nikon Z. It is meant for people who have looked into it. To find the right value:
+
+1. Look for [a report](../../issues) from the same model, bought where you use yours and with 5 GHz working. Its `wifi_index` is the best clue.
+2. If there is none, find the 5 GHz channels in your model's manual for your country, and compare them with [the table of values](docs/TECHNICAL.md).
+3. Check the camera, choose the value, and tell us how it went. That is how a camera gets its list.
+
+This is the riskiest way to use the tool: nobody has checked that the value is right for your camera.
 
 ## Before you use it
 
