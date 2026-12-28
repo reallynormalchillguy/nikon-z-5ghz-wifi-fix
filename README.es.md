@@ -121,6 +121,6 @@ La herramienta cambia solo la región Wi-Fi. No toca el firmware, la región de 
 
 ## Créditos y licencia
 
-MIT. La conexión USB es [nzlang](https://github.com/loglux/NikonZLanguageUnlock), de Vladislav Sorokin; más en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Desarrollado con ayuda de Claude (Anthropic).
+Copyright (C) 2026 reallynormalchillguy. [GPL-3.0 o posterior](LICENSE): si repartes una versión modificada, reparte también su código, con la misma licencia. La conexión USB es [nzlang](https://github.com/loglux/NikonZLanguageUnlock), de Vladislav Sorokin; más en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Desarrollado con ayuda de Claude (Anthropic).
 
 Sin relación con Nikon. "Nikon" es una marca de Nikon Corporation. Este repositorio no contiene firmware de Nikon; por favor, no lo publiques aquí.

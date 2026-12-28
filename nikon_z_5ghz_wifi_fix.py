@@ -10,7 +10,7 @@ is modified.
 Needs Python 3.10+. The first time, it offers to download its USB component,
 nzlang by Vladislav Sorokin (MIT), into its own folder.
 
-https://github.com/reallynormalchillguy/nikon-z-5ghz-wifi-fix        MIT licence
+https://github.com/reallynormalchillguy/nikon-z-5ghz-wifi-fix        GPL-3.0-or-later
 """
 
 from __future__ import annotations
